@@ -86,7 +86,7 @@ const parked = CARS.map((entry, i) => {
   root.position.set(i * SPACING - half, 0, 0.1); root.rotation.y = ANGLE;
   scene.add(root);
   const { car, parts } = entry.build({ THREE, mergeVertices, scene: root });
-  for (const k in parts) Object.assign(parts[k], { v: 0, t: 0 });
+  for (const k in parts) { const v = (entry.start && entry.start[k]) || 0; Object.assign(parts[k], { v, t: v }); parts[k].set(v); }
   return { entry, root, car, parts };
 });
 window.buildShowroom({ THREE, Reflector, scene, renderer, cars: parked.map(p => ({ object: p.root, info: p.entry.info, x: p.root.position.x })) });

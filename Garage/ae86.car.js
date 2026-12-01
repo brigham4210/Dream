@@ -2,7 +2,7 @@
    Shared by this car's own page (1986 Toyota AE86 Sprinter Trueno.html) and by the garage (index.html).
    build() adds the car, wheels on y = 0 and nose towards +x, to whatever `scene` it is given. */
 (window.DREAM_CARS = window.DREAM_CARS || []).push({
-  file: '1986 Toyota AE86 Sprinter Trueno.html', name: '1986 Toyota AE86 Sprinter Trueno', line: 'GT-APEX hatchback · white over black · black bonnet · pop-up headlamps', size: 1.2,
+  file: '1986 Toyota AE86 Sprinter Trueno.html', name: '1986 Toyota AE86 Sprinter Trueno', line: 'GT-APEX hatchback · white over black · black bonnet · pop-up headlamps', size: 1.2, start: { lights: 1 },   // parked with its headlamps up and on, like the photo
   info: { year: '1986', name: 'TOYOTA SPRINTER TRUENO', sub: 'AE86 · GT-APEX · THREE-DOOR',
     colour: '#efeee9', colourName: 'HIGH-TECH TWO-TONE', colourNote: 'WHITE OVER BLACK · BLACK BONNET',
     big: '1587', bigLabel: 'CUBIC CENTIMETRES', bigNote: '4A-GE TWIN CAM · FIVE-SPEED MANUAL', plate: 'AE 86' },
@@ -21,7 +21,7 @@ const matteBlack = std(0x060606, 0.95, 0, { side: DS });
 const cloth = std(0x2a2a2e, 1), clothInsert = std(0x45454c, 1), carpet = std(0x161618, 1), dashMat = std(0x131315, 0.7), trim = std(0x1d1d20, 0.8, 0, { side: DS });
 const tyreMat = std(0x161618, 0.86, 0, { side: DS }), wheelBlack = std(0x24211e, 0.34, 0.7, { side: DS });
 const lens = (c, e = 0) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, clearcoat: 1, emissive: c, emissiveIntensity: e });
-const amber = lens(0xff8a00, 0.15), clearLens = lens(0xe8eef2, 0.05);
+const amber = lens(0xff8a00, 0.15), fogLens = lens(0xf2d21a, 0.35), clearLens = lens(0xe8eef2, 0.05);
 // glass: see-through head-on, mirror-like at a glancing angle
 function glassMat(opacity) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0x1b2824, roughness: 0.03, metalness: 0, transparent: true, opacity, side: DS, depthWrite: false, envMapIntensity: 0.8 });
@@ -45,7 +45,8 @@ const bulb = (() => {   // a sealed-beam lamp face: silver prisms when off, glow
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xfff3dc, emissiveIntensity: 0, roughness: 0.25, metalness: 0.4 }); })();
 
-const car = new THREE.Group();
+const DROP = 0.035;   // lowered a little, so the tyres fill the arches
+const car = new THREE.Group(); car.position.y = -DROP;
 scene.add(car);
 const mk = (geo, mat, parent = car, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
 const hinge = (x, y, z) => { const pivot = new THREE.Group(); pivot.position.set(x, y, z); const g = new THREE.Group(); g.position.set(-x, -y, -z); pivot.add(g); car.add(pivot); return { pivot, g }; };
@@ -138,7 +139,7 @@ const toneMat = inject(paint.clone(), '', TONE);
 
 /* ---------------------------------------------- lower body: lofted sections
    x = forward, y = up, z = the car's right (the driver's side: it is a right-hand-drive Japanese car). Metres. */
-const XF = 1.99, XR = -2.08, AX = 1.20, WR = 0.289, ARCH = 0.352, TRK = 0.675;
+const XF = 1.99, XR = -2.08, AX = 1.20, WR = 0.289, ARCH = 0.352, TRK = 0.695;
 const DX0 = -0.50, DX1 = 0.58, DY0 = 0.255, GAP = 0.004;            // doors
 const BX0 = 0.70, BZ = 0.455;                                        // bonnet: from the scuttle to the nose, between the lamp pods
 const PX0 = 1.745, PZ0 = 0.478, PZ1 = 0.735;                         // pop-up headlamp pods
@@ -427,7 +428,10 @@ bonnet.pivot.userData.action = 'bonnet';
   box(x - 0.05, x - 0.014, 0.585, 0.668, -BZ, BZ, matteBlack);
   for (const y of [0.603, 0.626, 0.649]) box(x - 0.016, x - 0.006, y - 0.0045, y + 0.0045, -BZ + 0.01, BZ - 0.01, blackSatin);
 }
-const POD_T = 1.13, pods = [];
+const POD_T = 1.13, pods = [], halos = [];
+const haloMat = new THREE.SpriteMaterial({ map: canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,244,220,.55)'); gr.addColorStop(0.5, 'rgba(255,240,210,.12)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });   // the glow round a lit headlamp
 for (const s of [1, -1]) {
   const zc = s * (PZ0 + PZ1) / 2, py = topY(PX0, zc) - 0.03, H = hinge(PX0 + 0.012, py, zc);
   mk(topSkin(s * (PZ0 + GAP), s * (PZ1 - GAP), PX0 + GAP, 0.589, 1, 22, 16, 22), hoodBlack, H.g);   // black lids, like the bonnet
@@ -441,6 +445,7 @@ for (const s of [1, -1]) {
   mk(new THREE.BoxGeometry(LD, LH + 0.012, LW + 0.012), blackSatin, lamp, LX - LD / 2, LT - LH / 2, 0);
   mk(new THREE.PlaneGeometry(LW - 0.01, LH - 0.008).rotateY(Math.PI / 2), bulb, lamp, LX + 0.002, LT - LH / 2, 0);
   mk(rbox(0.008, LH - 0.004, LW - 0.004, 0.003), lampGlass, lamp, LX + 0.008, LT - LH / 2, 0);
+  const halo = new THREE.Sprite(haloMat); halo.position.set(LX + 0.05, LT - LH / 2, 0); halo.scale.set(0.62, 0.42, 1); lamp.add(halo); halos.push(halo);
   for (let i = 1; i < 6; i++) box(LX + 0.011, LX + 0.012, LT - LH + 0.004, LT - 0.004, (i / 6 - 0.5) * (LW - 0.01) - 0.0006, (i / 6 - 0.5) * (LW - 0.01) + 0.0006, lampGlass, lamp);
   // the pod's black cheeks
   const lampPts = [[LX, LT - LH], [LX - LD, LT - LH], [LX - LD, LT]].map(toClosed);
@@ -519,7 +524,7 @@ for (const dir of [1, -1]) {
     mk(new THREE.PlaneGeometry(0.22, 0.034).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map: tt, transparent: true, metalness: 0.7, roughness: 0.25, depthWrite: false }), car, b.at(0) + 0.003, 0.525, 0);
     for (const s of [1, -1]) {
       mk(rbox(0.05, 0.06, 0.11, 0.012), std(0x111111, 0.5), car, b.at(s * 0.52) - 0.012, 0.335, s * 0.52);
-      mk(rbox(0.012, 0.048, 0.095, 0.008), lens(0xf2d21a, 0.35), car, b.at(s * 0.52) + 0.014, 0.335, s * 0.52);   // yellow fog lamps
+      mk(rbox(0.012, 0.048, 0.095, 0.008), fogLens, car, b.at(s * 0.52) + 0.014, 0.335, s * 0.52);   // yellow fog lamps
       const zc = s * 0.758, x = frontX(0.612, zc), dx = (frontX(0.612, zc + 0.01) - frontX(0.612, zc - 0.01)) / 0.02;
       const cl = mk(rbox(0.014, 0.05, 0.075, 0.008), amber, car, x - 0.002, 0.612, zc); cl.rotation.y = Math.atan2(dx, 1);   // corner lamps under the pods
     }
@@ -592,8 +597,8 @@ rod([-0.10, 1.31, 0], [-0.03, 1.235, 0], 0.008, dashMat); mk(rbox(0.03, 0.06, 0.
 
 /* ----------------------------------------------------------------- wheels */
 function wheel(x, s) {   // 14 in alloy on a 185/60 tyre
-  const R = WR, w = 0.185, RR = 0.18, h = w / 2;
-  const g = new THREE.Group(); g.position.set(x, R, s * TRK); if (s < 0) g.rotation.y = Math.PI; car.add(g);
+  const R = WR, w = 0.195, RR = 0.18, h = w / 2;
+  const g = new THREE.Group(); g.position.set(x, R + DROP, s * TRK); if (s < 0) g.rotation.y = Math.PI; car.add(g);
   const lathe = (pts, mat, seg = 72) => mk(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg).rotateX(Math.PI / 2), mat, g);
   lathe([[RR, -h], [RR + 0.025, -h - 0.01], [R - 0.02, -h - 0.005], [R, -h + 0.03], [R, h - 0.03], [R - 0.02, h + 0.005], [RR + 0.025, h + 0.01], [RR, h]], tyreMat);
   lathe([[RR + 0.008, h + 0.004], [RR, h - 0.008], [RR - 0.012, h - 0.03], [RR - 0.014, h - 0.06], [RR - 0.014, -h], [RR, -h - 0.004]], wheelBlack);
@@ -629,7 +634,9 @@ const parts = {
   doorL: { set: v => doors.L.pivot.rotation.y = -v * 1.15 },
   bonnet: { set: v => bonnet.pivot.rotation.z = v * 0.95 },
   hatch: { set: v => hatch.pivot.rotation.z = -v * 1.2 },
-  lights: { set: v => { for (const p of pods) p.rotation.z = v * POD_T; bulb.emissiveIntensity = v * v * 1.6; } },
+  lights: { set: v => { for (const p of pods) p.rotation.z = v * POD_T; const on = v * v;
+    bulb.emissiveIntensity = on * 3.2; haloMat.opacity = on * 0.9; for (const h of halos) h.visible = on > 0.01;
+    fogLens.emissiveIntensity = 0.35 + on * 2.4; amber.emissiveIntensity = 0.15 + on * 1.1; } },
 };
 return { car, parts };
   } });

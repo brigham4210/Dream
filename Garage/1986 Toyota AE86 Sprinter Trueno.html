@@ -156,7 +156,7 @@ const { car, parts } = ENTRY.build({ THREE, mergeVertices, scene });
 
 
 /* ------------------------------------------------------ moving parts + UI */
-for (const k in parts) Object.assign(parts[k], { v: 0, t: 0 });
+for (const k in parts) { const v = (ENTRY.start && ENTRY.start[k]) || 0; Object.assign(parts[k], { v, t: v }); parts[k].set(v); }
 const partBtns = [...document.querySelectorAll('[data-part]')], allBtn = document.getElementById('all');
 function syncBtns() {
   partBtns.forEach(b => b.classList.toggle('on', parts[b.dataset.part].t > 0));
@@ -165,6 +165,7 @@ function syncBtns() {
 const toggle = k => { parts[k].t = parts[k].t ? 0 : 1; syncBtns(); };
 partBtns.forEach(b => b.onclick = () => toggle(b.dataset.part));
 allBtn.onclick = () => { const any = Object.values(parts).some(p => p.t > 0); for (const k in parts) parts[k].t = any ? 0 : 1; syncBtns(); };
+syncBtns();
 
 // clicking the car itself
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), canvas = renderer.domElement;
