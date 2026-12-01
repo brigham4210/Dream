@@ -2,9 +2,9 @@
    Shared by this car's own page (1986 Toyota AE86 Sprinter Trueno.html) and by the garage (index.html).
    build() adds the car, wheels on y = 0 and nose towards +x, to whatever `scene` it is given. */
 (window.DREAM_CARS = window.DREAM_CARS || []).push({
-  file: '1986 Toyota AE86 Sprinter Trueno.html', name: '1986 Toyota AE86 Sprinter Trueno', line: 'GT-APEX hatchback · white over black · 藤原とうふ店 (自家用) · pop-up headlamps', size: 1.2,
-  info: { year: '1986', name: 'TOYOTA SPRINTER TRUENO', sub: 'AE86 · GT-APEX · 藤原とうふ店',
-    colour: '#efeee9', colourName: 'HIGH-TECH TWO-TONE', colourNote: 'WHITE OVER BLACK',
+  file: '1986 Toyota AE86 Sprinter Trueno.html', name: '1986 Toyota AE86 Sprinter Trueno', line: 'GT-APEX hatchback · white over black · black bonnet · pop-up headlamps', size: 1.2,
+  info: { year: '1986', name: 'TOYOTA SPRINTER TRUENO', sub: 'AE86 · GT-APEX · THREE-DOOR',
+    colour: '#efeee9', colourName: 'HIGH-TECH TWO-TONE', colourNote: 'WHITE OVER BLACK · BLACK BONNET',
     big: '1587', bigLabel: 'CUBIC CENTIMETRES', bigNote: '4A-GE TWIN CAM · FIVE-SPEED MANUAL', plate: 'AE 86' },
   build({ THREE, mergeVertices, scene }) {
 /* -------------------------------------------------------------- materials */
@@ -12,13 +12,14 @@ const DS = THREE.DoubleSide;
 const std = (color, roughness = 0.6, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 const paint = new THREE.MeshPhysicalMaterial({ color: 0xeeede8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DS });
 const gloss = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.03, side: DS });
+const hoodBlack = std(0x050506, 0.5, 0.1, { side: DS, envMapIntensity: 0.45 });   // bonnet and lamp lids: satin black, so they stay black even under a bright sky
 const chrome = std(0xf3f5f7, 0.045, 1, { side: DS });
 const alloy = std(0xc9ccd0, 0.3, 0.85, { side: DS });
 const urethane = std(0x151516, 0.6, 0, { side: DS });
 const blackSatin = std(0x0d0d0d, 0.45, 0.4, { side: DS });
 const matteBlack = std(0x060606, 0.95, 0, { side: DS });
 const cloth = std(0x2a2a2e, 1), clothInsert = std(0x45454c, 1), carpet = std(0x161618, 1), dashMat = std(0x131315, 0.7), trim = std(0x1d1d20, 0.8, 0, { side: DS });
-const tyreMat = std(0x161618, 0.86, 0, { side: DS }), wheelBlack = std(0x1a1b1d, 0.38, 0.6, { side: DS });
+const tyreMat = std(0x161618, 0.86, 0, { side: DS }), wheelBlack = std(0x24211e, 0.34, 0.7, { side: DS });
 const lens = (c, e = 0) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, clearcoat: 1, emissive: c, emissiveIntensity: e });
 const amber = lens(0xff8a00, 0.15), clearLens = lens(0xe8eef2, 0.05);
 // glass: see-through head-on, mirror-like at a glancing angle
@@ -412,21 +413,6 @@ for (const [k, s] of [['R', 1], ['L', -1]]) {
     const hsg = mk(rbox(0.09, 0.09, 0.15, 0.03), gloss, m, 0, 0.02, s * 0.06); hsg.rotation.y = s * 0.12;
     const mg = mk(new THREE.PlaneGeometry(0.13, 0.07).rotateY(-Math.PI / 2), std(0xffffff, 0.02, 1), m, -0.047, 0.02, s * 0.06); mg.rotation.y = s * 0.12; }
   mk(rubStrip(DX0 + GAP + 0.003, DX1 - GAP - 0.003, s), blackSatin, g);
-  { // 藤原とうふ店 (自家用): the tofu shop's lettering, on both doors
-    const W = 2048, H = 320, draw = (c, w, h) => { const jp = '"Noto Sans JP", "Noto Sans CJK JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Source Han Sans", "Noto Sans JP", sans-serif';
-      c.fillStyle = '#0d0d0d'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-      c.font = `900 250px ${jp}`; const big = '藤原とうふ店', wb = c.measureText(big).width;
-      c.font = `700 108px ${jp}`; const small = '(自家用)', ws = c.measureText(small).width, gap = 26, k = Math.min(1, (w - 16) / (wb + gap + ws));
-      c.save(); c.scale(k, 1);
-      c.font = `900 250px ${jp}`; c.fillText(big, 8 / k, 262); c.font = `700 108px ${jp}`; c.fillText(small, (8 / k) + wb + gap, 262); c.restore(); }, t = canvasTex(W, H, draw);
-    t.anisotropy = 16;
-    // the pages load Noto Sans JP for these seven characters; redraw once it has arrived
-    if (document.fonts) Promise.all(['900 250px "Noto Sans JP"', '700 108px "Noto Sans JP"'].map(f => document.fonts.load(f, '藤原とうふ店(自家用)')))
-      .then(() => { const c = t.image.getContext('2d'); c.clearRect(0, 0, W, H); draw(c, W, H); t.needsUpdate = true; }).catch(() => {});
-    const x0 = 0.505, x1 = -0.235, y0 = 0.665, y1 = 0.665 + 0.74 * H / W;
-    mk(surf(24, 4, (u, v) => { const x = s > 0 ? x1 + (x0 - x1) * u : x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v; return [x, y, s * (sideZ(x, y) + 0.0015)]; }, true),
-      new THREE.MeshPhysicalMaterial({ map: t, transparent: true, roughness: 0.45, clearcoat: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: DS }), g);
-  }
   d.pivot.userData.action = 'door' + k; doors[k] = d;
   // sill under the door, inside
   box(DX0, DX1, 0.225, 0.32, s * 0.66, s * 0.76, matteBlack);
@@ -434,7 +420,7 @@ for (const [k, s] of [['R', 1], ['L', -1]]) {
 
 /* ----------------------------------------------------------- bonnet, pods */
 const bonnet = hinge(BX0, topY(BX0, 0) - 0.008, 0);
-mk(topSkin(-(BZ - GAP), BZ - GAP, BX0 + GAP, 0.668, 1, 48, 52, 14), toneMat, bonnet.g);
+mk(topSkin(-(BZ - GAP), BZ - GAP, BX0 + GAP, 0.668, 1, 48, 52, 14), hoodBlack, bonnet.g);   // gloss-black bonnet
 bonnet.pivot.userData.action = 'bonnet';
 { // the slot grille under the front of the bonnet
   const x = frontX(0.625, 0);
@@ -444,7 +430,7 @@ bonnet.pivot.userData.action = 'bonnet';
 const POD_T = 1.13, pods = [];
 for (const s of [1, -1]) {
   const zc = s * (PZ0 + PZ1) / 2, py = topY(PX0, zc) - 0.03, H = hinge(PX0 + 0.012, py, zc);
-  mk(topSkin(s * (PZ0 + GAP), s * (PZ1 - GAP), PX0 + GAP, 0.589, 1, 22, 16, 22), toneMat, H.g);
+  mk(topSkin(s * (PZ0 + GAP), s * (PZ1 - GAP), PX0 + GAP, 0.589, 1, 22, 16, 22), hoodBlack, H.g);   // black lids, like the bonnet
   const c = Math.cos(POD_T), sn = Math.sin(POD_T), px = PX0 + 0.012;
   const toOpen = ([x, y]) => { const rx = x - px, ry = y - py; return [rx * c - ry * sn, rx * sn + ry * c]; };      // closed -> raised, relative to the pivot
   const toClosed = ([x, y]) => [px + x * c + y * sn, py - x * sn + y * c];                                           // raised (relative) -> closed (absolute)
@@ -612,9 +598,10 @@ function wheel(x, s) {   // 14 in alloy on a 185/60 tyre
   lathe([[RR, -h], [RR + 0.025, -h - 0.01], [R - 0.02, -h - 0.005], [R, -h + 0.03], [R, h - 0.03], [R - 0.02, h + 0.005], [RR + 0.025, h + 0.01], [RR, h]], tyreMat);
   lathe([[RR + 0.008, h + 0.004], [RR, h - 0.008], [RR - 0.012, h - 0.03], [RR - 0.014, h - 0.06], [RR - 0.014, -h], [RR, -h - 0.004]], wheelBlack);
   const face = new THREE.Shape().absarc(0, 0, RR - 0.012, 0, Math.PI * 2, false);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, d = 0.2, r0 = 0.062, r1 = 0.148, hp = new THREE.Path();
-    hp.moveTo(r1 * Math.cos(a + d), r1 * Math.sin(a + d)); hp.absarc(0, 0, r1, a + d, a + Math.PI / 3 - d, false);
-    hp.lineTo(r0 * Math.cos(a + Math.PI / 3 - d * 1.9), r0 * Math.sin(a + Math.PI / 3 - d * 1.9)); hp.absarc(0, 0, r0, a + Math.PI / 3 - d * 1.9, a + d * 1.9, true); hp.closePath();
+  const SP = 8, A = 2 * Math.PI / SP;   // eight spokes
+  for (let k = 0; k < SP; k++) { const a = k * A, d = 0.11, r0 = 0.064, r1 = 0.15, hp = new THREE.Path();
+    hp.moveTo(r1 * Math.cos(a + d), r1 * Math.sin(a + d)); hp.absarc(0, 0, r1, a + d, a + A - d, false);
+    hp.lineTo(r0 * Math.cos(a + A - d * 1.9), r0 * Math.sin(a + A - d * 1.9)); hp.absarc(0, 0, r0, a + A - d * 1.9, a + d * 1.9, true); hp.closePath();
     face.holes.push(hp); }
   mk(new THREE.ExtrudeGeometry(face, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 3, curveSegments: 40 }), wheelBlack, g, 0, 0, h - 0.06);
   mk(new THREE.CylinderGeometry(0.05, 0.056, 0.03, 32).rotateX(Math.PI / 2), wheelBlack, g, 0, 0, h - 0.035);
