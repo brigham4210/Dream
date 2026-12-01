@@ -2,9 +2,9 @@
    Shared by this car's own page (1977 Leyland Mini 1000 Mark IV.html) and by the garage (index.html).
    build() adds the car, wheels on y = 0 and nose towards +x, to whatever `scene` it is given. */
 (window.DREAM_CARS = window.DREAM_CARS || []).push({
-  file: '1977 Leyland Mini 1000 Mark IV.html', name: '1977 Leyland Mini 1000 Mk IV', line: 'Citron Green · matte-black bonnet · SLW 287R · 998 cc', size: 1.0,
+  file: '1977 Leyland Mini 1000 Mark IV.html', name: '1977 Leyland Mini 1000 Mk IV', line: 'Lime Green metallic · satin-black bonnet · SLW 287R · 998 cc', size: 1.0,
   info: { year: '1977', name: 'LEYLAND MINI 1000', sub: 'MARK IV · SALOON',
-    colour: '#a3b012', colourName: 'CITRON GREEN', colourNote: 'WITH MATTE BLACK BONNET',
+    colour: '#9ac404', colourName: 'LIME GREEN METALLIC', colourNote: 'WITH SATIN BLACK BONNET',
     big: '998', bigLabel: 'CUBIC CENTIMETRES', bigNote: 'A-SERIES · FOUR-SPEED MANUAL', plate: 'SLW 287R' },
   build({ THREE, mergeVertices, scene }) {
 { // ambient occlusion under the body, darkest where the tyres touch down (200 px per metre)
@@ -19,11 +19,29 @@
 }
 
 /* -------------------------------------------------------------- materials */
-const CITRON = 0x949f0a;
+const LIME = 0x9ac404;   // the photo's lime-green metallic
 const DS = THREE.DoubleSide;
 const std = (color, roughness = 0.6, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-const paint = new THREE.MeshPhysicalMaterial({ color: CITRON, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.035, side: DS });
-const bonnetBlack = std(0x121212, 0.7, 0, { side: DS });
+// metallic paint: a tinted metal base coat full of tiny tilted flakes under a smooth, glassy clear coat.
+// The flakes tilt only the base coat's normal (the clear coat keeps the unperturbed one), and they fade
+// out once a flake is smaller than a pixel, so distant panels show the averaged metallic sheen, not noise.
+const FLAKE_VS = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vFP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFP = position;');
+const FLAKE_FS = s => s.replace('#include <common>', `#include <common>
+varying vec3 vFP;
+vec3 flakeHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`)
+  .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (gl_FrontFacing) {
+    vec3 fp = vFP / 0.0011, fc = floor(fp);
+    vec3 fr = flakeHash(fc) * 2.0 - 1.0;
+    float fade = 1.0 - smoothstep(0.35, 1.2, length(fwidth(fp)));
+    normal = normalize(normal + fr * 0.2 * fade);
+  }`);
+const paint = new THREE.MeshPhysicalMaterial({ color: LIME, metalness: 0.82, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, side: DS });
+paint.userData.flake = true;
+paint.onBeforeCompile = s => { s.vertexShader = FLAKE_VS(s.vertexShader); s.fragmentShader = FLAKE_FS(s.fragmentShader); };
+paint.customProgramCacheKey = () => 'flake';
+// satin black: no clear coat over it, but still smooth enough to mirror the sky as a soft blue sheen
+const bonnetBlack = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.36, clearcoat: 0.35, clearcoatRoughness: 0.22, side: DS });
 const chrome = std(0xf3f5f7, 0.045, 1, { side: DS });
 const alloy = std(0xb9bcc0, 0.4, 0.8);
 const rubber = std(0x0b0b0b, 0.75, 0, { side: DS });
@@ -128,6 +146,7 @@ float sdQuad(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
 function inject(mat, mask, shade = {}, defines = null) {
   if (defines) mat.defines = Object.assign({}, mat.defines || {}, defines);
   mat.onBeforeCompile = s => {
+    if (mat.userData.flake) { s.vertexShader = FLAKE_VS(s.vertexShader); s.fragmentShader = FLAKE_FS(s.fragmentShader); }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_FN).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + mask);
     if (shade.color) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + shade.color);
@@ -135,7 +154,7 @@ function inject(mat, mask, shade = {}, defines = null) {
     if (shade.coat) f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n' + shade.coat + '\n#endif');
     s.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => mask + JSON.stringify(shade) + JSON.stringify(defines);
+  mat.customProgramCacheKey = () => (mat.userData.flake ? 'flake' : '') + mask + JSON.stringify(shade) + JSON.stringify(defines);
   return mat;
 }
 const depthFor = (mask, defines) => inject(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: DS }), mask, {}, defines);
