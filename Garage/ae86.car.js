@@ -12,7 +12,7 @@ const DS = THREE.DoubleSide;
 const std = (color, roughness = 0.6, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 const paint = new THREE.MeshPhysicalMaterial({ color: 0xeeede8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DS });
 const gloss = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.03, side: DS });
-const hoodBlack = std(0x050506, 0.5, 0.1, { side: DS, envMapIntensity: 0.45 });   // bonnet and lamp lids: satin black, so they stay black even under a bright sky
+const hoodBlack = std(0x040405, 0.28, 0, { side: DS, envMapIntensity: 0.5 });   // bonnet and lamp lids: glossy black, toned down so they stay black under a bright sky
 const chrome = std(0xf3f5f7, 0.045, 1, { side: DS });
 const alloy = std(0xc9ccd0, 0.3, 0.85, { side: DS });
 const urethane = std(0x151516, 0.6, 0, { side: DS });
@@ -131,7 +131,7 @@ function inject(mat, mask, color = '') {
   mat.customProgramCacheKey = () => 'ae86|' + mask + '|' + color;
   return mat;
 }
-const SPLIT = 0.505;  // Toyota's "high-tech two-tone": gloss black from the bumper line down, white above
+const SPLIT = 0.485;  // Toyota's "high-tech two-tone": gloss black from the bumper line down, white above
 const TONE = `{ float tw = max(fwidth(vOP.y), 1e-4); diffuseColor.rgb = mix(vec3(0.0038), diffuseColor.rgb, smoothstep(${SPLIT} - tw, ${SPLIT} + tw, vOP.y)); }
   if ((vOP.x > 1.90 && vOP.y < 0.672) || (vOP.x < -2.0 && vOP.y < 0.62)) diffuseColor.rgb = vec3(0.0038);   // black band across the nose, under the tail lamps
   if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.018);`;
@@ -334,10 +334,9 @@ for (const s of [1, -1]) {
   sidePiece(rear, s, toneMat);
   const ring = roundedShape(offsetPoly(QW, 0.02), [0.03, 0.04, 0.06, 0.03]); ring.holes.push(roundedShape(QW, [0.02, 0.03, 0.05, 0.03], new THREE.Path()));
   sidePiece(ring, s, gloss, car, 0.004, -0.002);
-  sidePiece(poly([[-0.504, BELT], [-0.504, 1.272], [-0.585, 1.272], [-0.585, BELT]]), s, gloss, car, 0.004, -0.002);   // black B-pillar
   sidePiece(roundedShape(offsetPoly(QW, 0.012), 0.03), s, glass, car, 0.004, 0.012);
   // drip rail along the roof edge
-  mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.115, -0.3, -0.6, -0.9, -1.02].map(x => new THREE.Vector3(x, 1.302, s * (zO(1.30) + 0.003)))), 24, 0.006, 8), gloss);
+  mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.115, -0.3, -0.6, -0.9, -1.02].map(x => new THREE.Vector3(x, 1.302, s * (zO(1.30) + 0.003)))), 24, 0.006, 8), toneMat);
   // belt moulding along the quarter
   mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.505, -0.9, -1.3, -1.6, -1.84].map(x => new THREE.Vector3(x, P(x).yt - 0.004, s * (sideZ(x, P(x).yt - 0.004) + 0.002)))), 30, 0.006, 8), gloss);
 }
@@ -376,7 +375,7 @@ box(-2.0, -1.32, 0.50, 0.52, -0.70, 0.70, carpet);   // luggage floor
 /* ------------------------------------------------------------------ doors */
 const ZL = 0.735;
 // the black rubbing strip along the side, level with the bumper tops
-const rubStrip = (xa, xb, s) => panel(Math.max(2, Math.round(Math.abs(xb - xa) / 0.02)), 3, (u, v) => { const x = xa + (xb - xa) * u, y = 0.524 + 0.034 * v; return [x, y, s * (sideZ(x, y) + 0.004)]; }, 0.006);
+const rubStrip = (xa, xb, s) => panel(Math.max(2, Math.round(Math.abs(xb - xa) / 0.02)), 3, (u, v) => { const x = xa + (xb - xa) * u, y = 0.53 + 0.045 * v; return [x, y, s * (sideZ(x, y) + 0.004)]; }, 0.006);
 function doorSkin(s) {
   const nu = 70, nv = 46, cache = [];
   return panel(nu, nv, (u, v) => {
@@ -413,7 +412,7 @@ for (const [k, s] of [['R', 1], ['L', -1]]) {
     mk(rbox(0.05, 0.035, 0.07, 0.01), gloss, m, 0, -0.02, -s * 0.03);
     const hsg = mk(rbox(0.09, 0.09, 0.15, 0.03), gloss, m, 0, 0.02, s * 0.06); hsg.rotation.y = s * 0.12;
     const mg = mk(new THREE.PlaneGeometry(0.13, 0.07).rotateY(-Math.PI / 2), std(0xffffff, 0.02, 1), m, -0.047, 0.02, s * 0.06); mg.rotation.y = s * 0.12; }
-  mk(rubStrip(DX0 + GAP + 0.003, DX1 - GAP - 0.003, s), blackSatin, g);
+  mk(rubStrip(DX0 + GAP + 0.003, DX1 - GAP - 0.003, s), gloss, g);
   d.pivot.userData.action = 'door' + k; doors[k] = d;
   // sill under the door, inside
   box(DX0, DX1, 0.225, 0.32, s * 0.66, s * 0.76, matteBlack);
@@ -491,6 +490,7 @@ for (const s of [1, -1]) {
 }
 
 /* ---------------------------------------------------- front and rear ends */
+const bumperMat = inject(urethane.clone(), '', `if (vOP.y > ${SPLIT} && vOP.y < 0.53 && abs(vOP.z) > 0.745) diffuseColor.rgb = vec3(0.84);`);   // the side stripe carries round the bumper corners
 function bumperGeo(dir, tipOff, hwO, hwI, R, endX, height, bevel = 0.012) {
   const tip = (dir > 0 ? XF : XR) + dir * tipOff, cur = (hw, tx, r, z) => tx - dir * r * (1 - Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / hw, 4)), 0.25));
   const pts = [];
@@ -503,28 +503,27 @@ function bumperGeo(dir, tipOff, hwO, hwI, R, endX, height, bevel = 0.012) {
   return { g, at: z => cur(hwO, tip, R, z) };
 }
 for (const dir of [1, -1]) {
-  const b = bumperGeo(dir, 0.075, 0.835, 0.78, dir > 0 ? 0.22 : 0.17, dir * 1.585, 0.285);
-  mk(b.g, urethane, car, 0, 0.27, 0);
-  mk(bumperGeo(dir, 0.081, 0.841, 0.80, dir > 0 ? 0.22 : 0.17, dir * 1.60, 0.03, 0.006).g, blackSatin, car, 0, 0.445, 0);   // rubbing strip
+  const b = bumperGeo(dir, 0.075, 0.835, 0.78, dir > 0 ? 0.22 : 0.17, dir * 1.585, 0.305);
+  mk(b.g.translate(0, 0.27, 0), bumperMat);
+  mk(bumperGeo(dir, 0.081, 0.841, 0.80, dir > 0 ? 0.22 : 0.17, dir * 1.60, 0.045, 0.006).g, gloss, car, 0, 0.53, 0);   // top lip, in line with the side moulding
   // number plate
   const t = canvasTex(660, 330, (g, w, h) => { g.fillStyle = '#f4f4ee'; g.beginPath(); g.roundRect(0, 0, w, h, 22); g.fill(); g.strokeStyle = '#1f5a34'; g.lineWidth = 9; g.beginPath(); g.roundRect(12, 12, w - 24, h - 24, 16); g.stroke();
     g.fillStyle = '#1f5a34'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 190px Arial, Helvetica, sans-serif'; g.fillText('AE 86', w / 2, h / 2 + 12); });
   const plate = std(0xffffff, 0.5, 0, { map: t });
   if (dir > 0) mk(new THREE.PlaneGeometry(0.33, 0.165).rotateY(Math.PI / 2), plate, car, b.at(0) + 0.004, 0.39, 0);
   else mk(new THREE.PlaneGeometry(0.33, 0.165).rotateY(-Math.PI / 2), plate, car, rearX(0.70, 0) - 0.008, 0.70, 0);   // in the black panel between the tail lamps
-  if (dir > 0) for (const s of [1, -1]) {   // turn signals and clearance lamps in the bumper corners
-    for (const [zc, w, mat] of [[0.665, 0.13, amber], [0.545, 0.09, clearLens]]) {
-      const z = s * zc, x = b.at(z), dx = (b.at(z + 0.01) - b.at(z - 0.01)) / 0.02, l = mk(rbox(0.012, 0.048, w, 0.006), mat, car, x - 0.002, 0.505, z); l.rotation.y = Math.atan2(dx, 1);
-    }
+  if (dir > 0) for (const s of [1, -1]) {   // turn signals at stripe height, either side of the bumper grille
+    const z = s * 0.667, x = b.at(z), dx = (b.at(z + 0.01) - b.at(z - 0.01)) / 0.02, l = mk(rbox(0.012, 0.042, 0.15, 0.006), amber, car, x - 0.001, 0.5075, z); l.rotation.y = Math.atan2(dx, 1);
     mk(rbox(0.06, 0.022, 0.05, 0.008), amber, car, 1.66, 0.585, s * (sideZ(1.66, 0.585) + 0.002));   // side repeater
   }
   if (dir > 0) {
-    box(b.at(0) - 0.02, b.at(0) + 0.002, 0.295, 0.33, -0.30, 0.30, matteBlack);   // air intake
+    const slats = canvasTex(1024, 64, (g, w, h) => { g.fillStyle = '#050505'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2c2e'; for (const y of [10, 30, 50]) g.fillRect(0, y, w, 5); g.fillStyle = '#000'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); });
+    mk(surf(30, 2, (u, v) => { const z = 0.585 - 1.17 * u; return [b.at(z) + 0.002, 0.488 + 0.039 * v, z]; }, true), std(0xffffff, 0.6, 0.2, { map: slats, side: DS }));   // bumper grille
     const tt = canvasTex(512, 80, (g, w, h) => { g.fillStyle = '#dfe2e5'; g.font = '700 62px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; spaced(g, 'TRUENO', w / 2, h / 2 + 3, 10); });
-    mk(new THREE.PlaneGeometry(0.22, 0.034).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map: tt, transparent: true, metalness: 0.7, roughness: 0.25, depthWrite: false }), car, b.at(0) + 0.003, 0.525, 0);
+    mk(new THREE.PlaneGeometry(0.22, 0.034).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map: tt, transparent: true, metalness: 0.7, roughness: 0.25, depthWrite: false }), car, b.at(0) + 0.005, 0.5075, 0);
     for (const s of [1, -1]) {
-      mk(rbox(0.05, 0.06, 0.11, 0.012), std(0x111111, 0.5), car, b.at(s * 0.52) - 0.012, 0.335, s * 0.52);
-      mk(rbox(0.012, 0.048, 0.095, 0.008), fogLens, car, b.at(s * 0.52) + 0.014, 0.335, s * 0.52);   // yellow fog lamps
+      mk(rbox(0.05, 0.085, 0.125, 0.014), std(0x111111, 0.5), car, b.at(s * 0.52) - 0.012, 0.345, s * 0.52);
+      mk(rbox(0.012, 0.07, 0.11, 0.01), fogLens, car, b.at(s * 0.52) + 0.014, 0.345, s * 0.52);   // square yellow fog lamps
       const zc = s * 0.758, x = frontX(0.612, zc), dx = (frontX(0.612, zc + 0.01) - frontX(0.612, zc - 0.01)) / 0.02;
       const cl = mk(rbox(0.014, 0.05, 0.075, 0.008), amber, car, x - 0.002, 0.612, zc); cl.rotation.y = Math.atan2(dx, 1);   // corner lamps under the pods
     }
@@ -549,11 +548,15 @@ cyl(0.032, 0.14, 'x', std(0x8a8c8e, 0.35, 0.9), XR - 0.03, 0.27, -0.42, car, 20)
   const geo = surf(60, 8, (u, v) => { const z = -0.765 + 1.53 * u, y = 0.615 + 0.18 * v; return [rearX(y, z) - 0.003, y, z]; }, true);
   mk(geo, new THREE.MeshPhysicalMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.2, roughness: 0.15, clearcoat: 1, side: DS }));
 }
-for (const s of [1, -1]) for (const [xa, xb] of [[1.585, 1.47], [0.925, DX1 + GAP], [DX0 - GAP, -0.925], [-1.47, -1.59]]) mk(rubStrip(xa, xb, s), blackSatin);
+for (const s of [1, -1]) for (const [xa, xb] of [[1.585, 1.47], [0.925, DX1 + GAP], [DX0 - GAP, -0.925], [-1.47, -1.59]]) mk(rubStrip(xa, xb, s), gloss);
+{ // fuel lid, right rear quarter
+  const t = canvasTex(256, 220, (g, w, h) => { g.strokeStyle = 'rgba(20,20,20,.55)'; g.lineWidth = 5; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 26); g.stroke(); });
+  mk(surf(8, 8, (u, v) => { const x = -1.66 - 0.12 * u, y = 0.64 + 0.10 * v; return [x, y, sideZ(x, y) + 0.0015]; }, true), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: DS }));
+}
 { // arch lips
   for (const ax of [AX, -AX]) for (const s of [1, -1]) {
     const pts = []; for (let i = 0; i <= 40; i++) { const a = -0.14 + (Math.PI + 0.28) * i / 40, x = ax + ARCH * Math.cos(a), y = WR + ARCH * Math.sin(a); pts.push(new THREE.Vector3(x, y, s * (sideZ(x, y) - 0.006))); }
-    mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.019, 10), urethane);   // black arch flares
+    mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.025, 10), urethane);   // black arch flares
     mk(new THREE.CylinderGeometry(ARCH - 0.004, ARCH - 0.004, 0.32, 40, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), matteBlack, car, ax, WR, s * 0.63);
     const d = mk(new THREE.CircleGeometry(ARCH - 0.004, 40, 0, Math.PI), matteBlack, car, ax, WR, s * 0.47); d.rotation.y = s > 0 ? 0 : Math.PI;
   }
