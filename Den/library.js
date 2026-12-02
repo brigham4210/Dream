@@ -5,7 +5,7 @@
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
   name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it',
   at: [0, -3], view: { target: [-2.95, 1.8, 0.3], cam: [-2.75, 1.9, 4.1] },
-  build({ THREE, scene, sound, kit, RH }) {
+  build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand, plant } = kit, g = new THREE.Group(); scene.add(g);
 const { mk, box, cyl, rod, tube, grp } = tools(g), rnd = rand(2024), parts = {};
 const X = 3.95, D = 0.38, T = 0.025, BASE = 0.62, NX = 1.0, NTOP = 1.9;
@@ -52,17 +52,62 @@ function spine(title, author, col, w, h) {
 const order = [];
 for (const y of [1.79, 1.41, 1.03, 2.17, BASE + T]) for (const side of [-1, 1]) for (const r of rows) if (Math.abs(r.y - y) < 1e-6 && Math.sign(r.x0 + r.x1) === side) order.push(r);
 for (const r of rows) if (!order.includes(r)) order.push(r);
-const list = (window.DEN_BOOKS || []), books = [];
-let ri = 0, x = order[0].x0 + 0.01;
+// the front cover: the book's own colour with a quiet pattern, the series, the title and the author; or an image, if books.js names one
+function coverArt(title, series, author, col, d, h) {
+  const W = 400, H = Math.round(W * h / d), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  let seed = 7; for (const ch of title) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; const r = rand(seed || 1);
+  const base = new THREE.Color(col), light = base.clone().lerp(new THREE.Color(1, 1, 1), 0.28).getStyle(), dark = base.clone().multiplyScalar(0.62).getStyle();
+  const bright = lum(col) > 0.55, ink = bright ? '#2a2623' : '#f6eedf', gold = bright ? '#8a6a2a' : '#e0bd66';
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, light); bg.addColorStop(0.55, col); bg.addColorStop(1, dark); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = 0.22; c.strokeStyle = ink; c.fillStyle = ink; const kind = (r() * 4) | 0, cx = W * (0.3 + r() * 0.4), cy = H * (0.55 + r() * 0.15);
+  if (kind === 0) { for (let i = 1; i < 9; i++) { c.lineWidth = 1 + (i % 3); c.beginPath(); c.arc(cx, cy, i * 26, 0, 7); c.stroke(); } }
+  else if (kind === 1) { c.globalAlpha = 0.16; c.beginPath(); c.arc(cx, cy, 95 + r() * 40, 0, 7); c.fill(); c.globalAlpha = 0.25; for (let i = 0; i < 6; i++) { c.lineWidth = 2; c.beginPath(); c.moveTo(0, H * 0.62 + i * 16); c.lineTo(W, H * 0.58 + i * 16 - 30 * r()); c.stroke(); } }
+  else if (kind === 2) { c.lineWidth = 2; for (let i = -8; i < 16; i++) { c.beginPath(); c.moveTo(i * 34, H); c.lineTo(i * 34 + H * 0.5, H * 0.35); c.stroke(); } }
+  else { for (let y = H * 0.42; y < H * 0.9; y += 30) for (let x = 20; x < W; x += 30) { const s = 3 + 5 * r(); c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y); c.lineTo(x, y + s); c.lineTo(x - s, y); c.fill(); } }
+  c.restore();
+  const font = (wt, px) => `${wt} ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  if (series) { c.font = font(600, 17); c.letterSpacing = '3px'; c.fillText(series.toUpperCase(), W / 2, 58); c.letterSpacing = '0px'; }
+  // the title, broken into lines that fit, as large as it will go
+  const words = title.split(' '); let size = 54, lines;
+  for (; size > 18; size -= 2) { c.font = font(700, size); lines = ['']; for (const w of words) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > W - 56 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+    if (lines.length * size * 1.1 < H * 0.34 && lines.every(l => c.measureText(l).width <= W - 56)) break; }
+  c.font = font(700, size); lines.forEach((l, i) => c.fillText(l, W / 2, 92 + size + i * size * 1.1));
+  const ry = 92 + size + (lines.length - 1) * size * 1.1 + 26; c.fillStyle = gold; c.fillRect(W / 2 - 40, ry, 80, 3);
+  c.fillStyle = ink; let as = 22; c.font = font(600, as); c.letterSpacing = '2px'; const A = author.toUpperCase(); while (c.measureText(A).width > W - 40 && as > 10) { as--; c.font = font(600, as); }
+  c.fillText(A, W / 2, H - 34); c.letterSpacing = '0px';
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+
+const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it';
+const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
+let ri = 0, x = order[0].x0 + 0.01, series = '';
 for (const it of list) {
-  if (it === '-') { x += 0.025; continue; }
-  const [title, year, pp, col, size = 'hc', author = 'SANDERSON'] = it, [h, d] = SIZE[size] || SIZE.hc, w = 0.008 + pp * 0.000045;
+  if (typeof it === 'string') { x += 0.025; if (it[0] === '#') series = it.slice(1).trim(); continue; }
+  const [title, year, pp, col, size = 'hc', opts = {}] = it, [h, d] = SIZE[size] || SIZE.hc, w = 0.008 + pp * 0.000045;
+  const author = opts.author || 'Brandon Sanderson', short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
-  const row = order[ri], cover = std(col, 0.6), m = mk(new THREE.BoxGeometry(w, h, d), [cover, cover, pages, pages, std(0xffffff, 0.6, 0, { map: spine(title, author, col, w, h) }), pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
-  row.used = true; const base = m.position.z, p = { set: v => { m.position.z = base + 0.14 * v; } }, k = 'book' + books.length; books.push(m);
-  m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1; sound.slide(); const n = document.getElementById('note'); if (n && q.t) n.textContent = '· ' + title + ' (' + year + ')'; };
-  parts[k] = p; x += w + 0.0015;
+  const row = order[ri], back = std(col, 0.6), front = std(0xffffff, 0.55, 0, { map: coverArt(title, series, author, col, d, h) });
+  // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.webp, .jpg or .png,
+  // looked for the first time the book comes off the shelf
+  const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  let tried = false;
+  const findCover = (names = opts.cover ? [opts.cover] : ['webp', 'jpg', 'png'].map(e => 'covers/' + slug + '.' + e)) => { tried = true; if (!names.length) return;
+    new THREE.TextureLoader().load(names[0], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; front.map = t; front.needsUpdate = true; }, undefined, () => findCover(names.slice(1))); };
+  if (opts.cover) findCover();
+  // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The spine faces the room (+z), so the front cover is the -x side
+  const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, pages, pages, std(0xffffff, 0.6, 0, { map: spine(title, short, col, w, h) }), pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
+  row.used = true; const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
+  // pulled out: it slides off the shelf, then turns a quarter so its front cover faces you, and rises a little
+  const p = { set: v => { const out = Math.min(1, v / 0.45), turn = Math.max(0, (v - 0.35) / 0.65), e = turn * turn * (3 - 2 * turn);
+    m.position.z = bz + 0.36 * out; m.position.y = by + 0.04 * e; m.rotation.y = Math.PI / 2 * e; } };
+  m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1;
+    for (const o in parts) if (o !== k && o.startsWith('book') && parts[o].t) parts[o].t = 0;   // only one book out at a time
+    if (q.t && !tried) findCover();
+    sound.slide(); note(q.t ? label : LINE);
+    // come close to read the cover, or step back when it goes in
+    if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
+  parts[k] = p; books.push(m); x += w + 0.0015;
 }
 for (const row of rows) { if (row.used || rnd() < 0.45) continue;
   const cx = row.x0 + 0.15 + rnd() * (row.x1 - row.x0 - 0.3), kind = (rnd() * 3) | 0;

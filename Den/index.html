@@ -89,9 +89,11 @@ scene.add(sun);
 const sound = window.makeDenSound(), kit = window.denKit(THREE), room = window.buildDenRoom({ THREE, scene, renderer, kit });
 
 // put each thing in its place; its moving parts ease between shut or off (0) and open or on (1), starting where `on` says
+// look(target, cam): glide the camera to look at a point from a place (world coordinates), or with no arguments back to the current view
+let look = () => {};
 const things = THINGS.map(entry => {
   const root = new THREE.Group(); root.position.set(entry.at[0], 0, entry.at[1]); root.rotation.y = entry.turn || 0; scene.add(root);
-  const { parts = {}, tick } = entry.build({ THREE, scene: root, sound, renderer, world: scene, kit, RH: room.RH });
+  const { parts = {}, tick } = entry.build({ THREE, scene: root, sound, renderer, world: scene, kit, RH: room.RH, look: (...a) => look(...a) });
   for (const k in parts) { const p = parts[k]; p.v = p.t = p.on || 0; p.set(p.v); }
   root.updateMatrixWorld(true);
   const at = p => entry.view.world ? new THREE.Vector3(...p) : root.localToWorld(new THREE.Vector3(...p));
@@ -109,6 +111,7 @@ function view() {
   const v = things[focus].view; return { target: v.target, cam: v.target.clone().add(v.cam.clone().sub(v.target).multiplyScalar(tall())) };
 }
 controls.addEventListener('start', () => { goal = null; });
+look = (target, cam) => { goal = target ? { target: target.clone(), cam: cam.clone() } : view(); };
 
 // the dock
 const $ = id => document.getElementById(id), tabs = $('tabs');
