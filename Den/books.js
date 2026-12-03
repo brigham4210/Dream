@@ -5,7 +5,8 @@
    - size is 'hc' (hardcover), 'ya' (young adult), 'mg' (middle grade) or 'nv' (novella), just for reference: on the shelf
      every book stands the same height. Pages decide how thick the
      spine is (they are approximate). The colours are simply chosen for each book, not taken from its real cover.
-   - author is 'Brandon Sanderson' unless given; a line '@ Name' changes the author for the books after it.
+   - author is 'Brandon Sanderson' unless given; a line '@ Name' changes the author for the books after it,
+     and starts them on the next shelf down.
    - cover: an image of the front cover to show when the book is pulled out. You can skip it: an image saved in Den/covers/
      as the title in lowercase with dashes (covers/the-way-of-kings.jpg, .webp or .png; leave out apostrophes, so
      covers/the-emperors-soul.jpg) is found on its own. Without an image, the book gets a drawn cover in the matching set: its colour, the author, a series medallion and the title.

@@ -5,7 +5,7 @@
    along the shelf. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
   name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes and Agatha Christie · click a book to pull it out, then ‹ › to browse',
-  at: [0, -3], view: { target: [-0.85, 1.85, 0.3], cam: [-0.85, 1.95, 6.6] },
+  at: [0, -3], view: { target: [-2.95, 1.55, 0.3], cam: [-2.85, 1.65, 4.1] },
   build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
 const { mk, box } = tools(g), parts = {};
@@ -159,7 +159,8 @@ const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sande
 const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
 let ri = 0, x = order[0].x0 + 0.01, series = '', writer = 'Brandon Sanderson';
 for (const it of list) {
-  if (typeof it === 'string') { if (it[0] === '@') { writer = it.slice(1).trim(); series = ''; x += 0.06; continue; }
+  if (typeof it === 'string') { if (it[0] === '@') { writer = it.slice(1).trim(); series = '';   // a new author starts on the next shelf down
+      if (books.length) { const y = order[ri].y; while (ri < order.length && order[ri].y === y) ri++; if (ri < order.length) x = order[ri].x0 + 0.01; } continue; }
     x += 0.025; if (it[0] === '#') series = it.slice(1).trim(); continue; }
   const [title, year, pp, col, , opts = {}] = it, h = BOOK_H, d = BOOK_D, w = 0.008 + pp * 0.000045;
   const author = opts.author || writer, short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
@@ -184,10 +185,10 @@ for (const it of list) {
   m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1;
     for (const o in parts) if (o !== k && o.startsWith('book') && parts[o].t) parts[o].t = 0;   // only one book out at a time
     sound.slide(); note(q.t ? label : LINE);
-    cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) { const sp = bar.querySelector('span'); sp.textContent = (cur + 1) + ' of ' + books.length + ' · ' + title; sp.title = title; }
+    cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) { const sp = bar.querySelector('span'); const mine = books.filter(b => b.userData.shelf === m.userData.shelf); sp.textContent = (mine.indexOf(m) + 1) + ' of ' + mine.length + ' · ' + title; sp.title = title; }
     // come close to read the cover, or step back when it goes in
     if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
-  parts[k] = p; books.push(m); x += w + 0.0015;
+  m.userData.shelf = writer; parts[k] = p; books.push(m); x += w + 0.0015;   // counted within its author's shelf
 }
 
 /* --------------------------------------------------------------- browsing */
