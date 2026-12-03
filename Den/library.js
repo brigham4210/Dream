@@ -1,13 +1,13 @@
 /* The library wall: light oak shelving from floor to ceiling and wall to wall, low cupboards along the bottom, an open
-   niche in the middle for the TV, Brandon Sanderson's books (listed in books.js) with a few vases, bowls and plants on the empty shelves, and a rolling
+   niche in the middle for the TV, Brandon Sanderson's books (listed in books.js), all one height and nothing else on the shelves, and a rolling
    ladder on a brass rail. build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z,
    the floor is y = 0, metres. Click a book to pull it out (again to push it back), the ladder to roll it across. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
   name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it',
   at: [0, -3], view: { target: [-2.95, 1.8, 0.3], cam: [-2.75, 1.9, 4.1] },
   build({ THREE, scene, sound, kit, RH, look }) {
-const { M, tools, shadows, std, rand, plant } = kit, g = new THREE.Group(); scene.add(g);
-const { mk, box, cyl, rod, tube, grp } = tools(g), rnd = rand(2024), parts = {};
+const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
+const { mk, box, cyl, rod, tube, grp } = tools(g), parts = {};
 const X = 3.95, D = 0.38, T = 0.025, BASE = 0.62, NX = 1.0, NTOP = 1.9;
 const back = std(0xffffff, 0.55, 0, { map: M.oak.map }); back.color.setHex(0xd9c6a8);
 
@@ -32,11 +32,9 @@ rows.push({ x0: -NX + T / 2 + 0.008, x1: NX - T / 2 - 0.008, y: NTOP, h: 2.3 - T
 
 /* -------------------------------------------------------------------- books */
 // the books come from books.js; they fill the shelves in order, from the eye-level shelf of the left-hand bays down,
-// then the right-hand bays. Empty shelves keep a vase, a bowl or a plant here and there.
-const bowlMat = std(0xf2ede4, 0.35, 0, { side: THREE.DoubleSide }), pages = std(0xf1ead9, 0.9);
-const vase = (x, y, h, r, mat) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(r * (0.55 + 0.45 * Math.sin(Math.PI * (0.15 + 0.85 * t))) * (t > 0.9 ? 0.6 : 1), t * h)); }
-  mk(new THREE.LatheGeometry(pts, 32), mat, g, x, y, D / 2 + 0.02); };
-const SIZE = { hc: [0.24, 0.16], ya: [0.215, 0.145], mg: [0.2, 0.135], nv: [0.205, 0.14] };
+// then the right-hand bays. Shelves without books stay bare.
+const pages = std(0xf1ead9, 0.9);
+const BOOK_H = 0.24, BOOK_D = 0.16;   // every book the same height and depth, so the rows line up
 const lum = hex => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; };
 function spine(title, author, col, w, h) {
   const H = 512, W = Math.max(36, Math.round(H * w / h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -83,7 +81,7 @@ const note = text => { const n = document.getElementById('note'); if (n) n.textC
 let ri = 0, x = order[0].x0 + 0.01, series = '';
 for (const it of list) {
   if (typeof it === 'string') { x += 0.025; if (it[0] === '#') series = it.slice(1).trim(); continue; }
-  const [title, year, pp, col, size = 'hc', opts = {}] = it, [h, d] = SIZE[size] || SIZE.hc, w = 0.008 + pp * 0.000045;
+  const [title, year, pp, col, , opts = {}] = it, h = BOOK_H, d = BOOK_D, w = 0.008 + pp * 0.000045;
   const author = opts.author || 'Brandon Sanderson', short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
@@ -97,7 +95,7 @@ for (const it of list) {
   if (opts.cover) findCover();
   // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The spine faces the room (+z), so the front cover is the -x side
   const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, pages, pages, std(0xffffff, 0.6, 0, { map: spine(title, short, col, w, h) }), pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
-  row.used = true; const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
+  const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
   // pulled out: it slides off the shelf, then turns a quarter so its front cover faces you, and rises a little
   const p = { set: v => { const out = Math.min(1, v / 0.45), turn = Math.max(0, (v - 0.35) / 0.65), e = turn * turn * (3 - 2 * turn);
     m.position.z = bz + 0.36 * out; m.position.y = by + 0.04 * e; m.rotation.y = Math.PI / 2 * e; } };
@@ -109,11 +107,6 @@ for (const it of list) {
     if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
   parts[k] = p; books.push(m); x += w + 0.0015;
 }
-for (const row of rows) { if (row.used || rnd() < 0.45) continue;
-  const cx = row.x0 + 0.15 + rnd() * (row.x1 - row.x0 - 0.3), kind = (rnd() * 3) | 0;
-  if (kind === 0) vase(cx, row.y, Math.min(row.h - 0.05, 0.18 + rnd() * 0.12), 0.05 + rnd() * 0.02, [M.ceramic, M.clay, M.stone][(rnd() * 3) | 0]);
-  else if (kind === 1) mk(new THREE.SphereGeometry(0.08, 32, 12, 0, 7, Math.PI / 2, Math.PI / 2), bowlMat, g, cx, row.y + 0.06, D / 2 + 0.02).scale.y = 0.75;
-  else { mk(new THREE.CylinderGeometry(0.055, 0.045, 0.09, 24), M.clay, g, cx, row.y + 0.045, D / 2 + 0.02); plant(g, cx, row.y + 0.085, D / 2 + 0.02, Math.min(row.h - 0.12, 0.22), 12, (rnd() * 1e5) | 0); } }
 
 /* ------------------------------------------------------------------- ladder */
 const RAIL = 2.5, RZ = D + 0.07, FOOT = 0.98;

@@ -2,7 +2,8 @@
    eye-level shelf of the left-hand bays down). A line '# Name' starts a series: it leaves a small gap on the shelf and
    names the series on the front covers of the books after it.
    [title, year, pages, colour, size, { author, cover }]
-   - size is 'hc' (hardcover), 'ya' (young adult), 'mg' (middle grade) or 'nv' (novella); pages decide how thick the
+   - size is 'hc' (hardcover), 'ya' (young adult), 'mg' (middle grade) or 'nv' (novella), just for reference: on the shelf
+     every book stands the same height. Pages decide how thick the
      spine is (they are approximate). The colours are simply chosen for each book, not taken from its real cover.
    - author is 'Brandon Sanderson' unless given.
    - cover: an image of the front cover to show when the book is pulled out. You can skip it: an image saved in Den/covers/
