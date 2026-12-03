@@ -50,30 +50,73 @@ function spine(title, author, col, w, h) {
 const order = [];
 for (const y of [1.79, 1.41, 1.03, 2.17, BASE + T]) for (const side of [-1, 1]) for (const r of rows) if (Math.abs(r.y - y) < 1e-6 && Math.sign(r.x0 + r.x1) === side) order.push(r);
 for (const r of rows) if (!order.includes(r)) order.push(r);
-// the front cover: the book's own colour with a quiet pattern, the series, the title and the author; or an image, if books.js names one
+// the front cover, all in one matching set: a dark mottled ground glowing in the book's colour, the author's name huge in
+// bevelled cream capitals, a gold medallion with an emblem for the series, the series line in gold and the title below;
+// or an image, if one is saved for the book (see books.js)
+const emblems = {};
+function emblem(series) {   // a symmetric glyph of curved blades, the same for every book in a series
+  if (emblems[series]) return emblems[series];
+  let seed = 11; for (const ch of series || 'cosmere') seed = (seed * 37 + ch.charCodeAt(0)) % 2147483647; const r = rand(seed || 1);
+  const n = 3 + ((r() * 4) | 0), blades = [];
+  for (let i = 0; i < 2 + ((r() * 2) | 0); i++) blades.push({ r0: 0.08 + r() * 0.18, r1: (i ? 0.55 : 0.82) + r() * 0.14, bend: (r() - 0.5) * 1.8, wid: (i ? 0.45 : 0.7) + r() * 0.35, off: r() * Math.PI });
+  return emblems[series] = { n, blades, core: 0.08 + r() * 0.1, ring: r() < 0.5 };
+}
 function coverArt(title, series, author, col, d, h) {
   const W = 400, H = Math.round(W * h / d), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   let seed = 7; for (const ch of title) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; const r = rand(seed || 1);
-  const base = new THREE.Color(col), light = base.clone().lerp(new THREE.Color(1, 1, 1), 0.28).getStyle(), dark = base.clone().multiplyScalar(0.62).getStyle();
-  const bright = lum(col) > 0.55, ink = bright ? '#2a2623' : '#f6eedf', gold = bright ? '#8a6a2a' : '#e0bd66';
-  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, light); bg.addColorStop(0.55, col); bg.addColorStop(1, dark); c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  c.save(); c.globalAlpha = 0.22; c.strokeStyle = ink; c.fillStyle = ink; const kind = (r() * 4) | 0, cx = W * (0.3 + r() * 0.4), cy = H * (0.55 + r() * 0.15);
-  if (kind === 0) { for (let i = 1; i < 9; i++) { c.lineWidth = 1 + (i % 3); c.beginPath(); c.arc(cx, cy, i * 26, 0, 7); c.stroke(); } }
-  else if (kind === 1) { c.globalAlpha = 0.16; c.beginPath(); c.arc(cx, cy, 95 + r() * 40, 0, 7); c.fill(); c.globalAlpha = 0.25; for (let i = 0; i < 6; i++) { c.lineWidth = 2; c.beginPath(); c.moveTo(0, H * 0.62 + i * 16); c.lineTo(W, H * 0.58 + i * 16 - 30 * r()); c.stroke(); } }
-  else if (kind === 2) { c.lineWidth = 2; for (let i = -8; i < 16; i++) { c.beginPath(); c.moveTo(i * 34, H); c.lineTo(i * 34 + H * 0.5, H * 0.35); c.stroke(); } }
-  else { for (let y = H * 0.42; y < H * 0.9; y += 30) for (let x = 20; x < W; x += 30) { const s = 3 + 5 * r(); c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y); c.lineTo(x, y + s); c.lineTo(x - s, y); c.fill(); } }
-  c.restore();
-  const font = (wt, px) => `${wt} ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
-  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  if (series) { c.font = font(600, 17); c.letterSpacing = '3px'; c.fillText(series.toUpperCase(), W / 2, 58); c.letterSpacing = '0px'; }
-  // the title, broken into lines that fit, as large as it will go
-  const words = title.split(' '); let size = 54, lines;
-  for (; size > 18; size -= 2) { c.font = font(700, size); lines = ['']; for (const w of words) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > W - 56 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
-    if (lines.length * size * 1.1 < H * 0.34 && lines.every(l => c.measureText(l).width <= W - 56)) break; }
-  c.font = font(700, size); lines.forEach((l, i) => c.fillText(l, W / 2, 92 + size + i * size * 1.1));
-  const ry = 92 + size + (lines.length - 1) * size * 1.1 + 26; c.fillStyle = gold; c.fillRect(W / 2 - 40, ry, 80, 3);
-  c.fillStyle = ink; let as = 22; c.font = font(600, as); c.letterSpacing = '2px'; const A = author.toUpperCase(); while (c.measureText(A).width > W - 40 && as > 10) { as--; c.font = font(600, as); }
-  c.fillText(A, W / 2, H - 34); c.letterSpacing = '0px';
+  // the ground: the colour deepened, a soft glow behind the medallion, near black at the edges, and a stony mottle
+  const base = new THREE.Color(col); const L = lum(col), k = L > 0.32 ? 0.32 / L : 1;
+  const mid = base.clone().multiplyScalar(0.85 * k), edge = base.clone().multiplyScalar(0.12 * k);
+  c.fillStyle = edge.getStyle(); c.fillRect(0, 0, W, H);
+  const glow = c.createRadialGradient(W / 2, H * 0.56, 10, W / 2, H * 0.56, H * 0.62); glow.addColorStop(0, mid.getStyle()); glow.addColorStop(0.55, mid.clone().lerp(edge, 0.55).getStyle()); glow.addColorStop(1, edge.getStyle());
+  c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, rr = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, rr), a = 0.05 + r() * 0.08;
+    g.addColorStop(0, r() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 0.5})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+  for (let i = 0; i < 5000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.13)' : 'rgba(255,255,255,0.05)'; c.fillRect(r() * W, r() * H, 1 + r() * 1.5, 1 + r() * 1.5); }
+  const serif = (wt, px) => `${wt} ${px}px "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif`;
+  const cream = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#f6f2df'); g.addColorStop(0.5, '#e4dfc4'); g.addColorStop(1, '#bdb696'); return g; };
+  const goldFill = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#f3dfa0'); g.addColorStop(0.45, '#c9a75a'); g.addColorStop(0.7, '#a9883f'); g.addColorStop(1, '#e8cf8a'); return g; };
+  // text squeezed to fit a width, with a raised, bevelled look
+  const raised = (text, x, y, size, maxW, fill, tall = 1) => {
+    c.font = serif(700, size); const tw = c.measureText(text).width, sx = Math.min(1, maxW / tw);
+    c.save(); c.translate(x, y); c.scale(sx, tall);
+    c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = size * 0.12; c.shadowOffsetX = size * 0.03; c.shadowOffsetY = size * 0.05;
+    c.fillStyle = fill(-size * 0.8, 0); c.fillText(text, 0, 0); c.shadowColor = 'transparent';
+    c.lineWidth = Math.max(1, size * 0.018); c.strokeStyle = 'rgba(255,255,240,0.45)'; c.strokeText(text, -0.5, -0.8);
+    c.strokeStyle = 'rgba(40,30,10,0.35)'; c.strokeText(text, 0.6, 0.8); c.restore(); };
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#efe9d6'; c.font = serif(600, 13); c.letterSpacing = '1px';
+  c.fillText('#1 NEW YORK TIMES BESTSELLING AUTHOR', W / 2, 30); c.letterSpacing = '0px';
+  // the author: one name over two big lines, or two names on a line each
+  const names = author.split('&').map(n => n.trim().toUpperCase());
+  if (names.length === 1) { const [first, ...rest] = names[0].split(' '); raised(first, W / 2, 128, 92, W - 70, cream, 1.18); raised(rest.join(' '), W / 2, 232, 92, W - 34, cream, 1.18); }
+  else { raised(names[0], W / 2, 110, 64, W - 50, cream, 1.15); c.fillStyle = '#d8bd78'; c.font = serif(600, 22); c.fillText('&', W / 2, 150); raised(names[1], W / 2, 222, 64, W - 40, cream, 1.15); }
+  // the medallion
+  const mx = W / 2, my = H * 0.6, R = 98, e = emblem(series);
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
+  c.lineWidth = 7; c.strokeStyle = goldFill(my - R, my + R); c.beginPath(); c.arc(mx, my, R, 0, 7); c.stroke(); c.restore();
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(30,20,5,0.6)'; c.beginPath(); c.arc(mx, my, R - 4, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,245,210,0.5)'; c.beginPath(); c.arc(mx, my, R + 3.5, 0, 7); c.stroke();
+  if (e.ring) { c.lineWidth = 2; c.strokeStyle = goldFill(my - R, my + R); c.beginPath(); c.arc(mx, my, R * 0.86, 0, 7); c.stroke(); }
+  const S = R * (e.ring ? 0.8 : 0.9), glyph = new Path2D();
+  for (let i = 0; i < e.n; i++) for (const b of e.blades) {
+    const a = b.off + i * Math.PI * 2 / e.n, wa = b.wid, p = (rr, aa) => [mx + Math.cos(aa) * rr * S, my + Math.sin(aa) * rr * S];
+    const [x0, y0] = p(b.r0, a - wa * 0.5), [x1, y1] = p(b.r1, a + b.bend * 0.3), [x2, y2] = p(b.r0, a + wa * 0.5);
+    const [c1x, c1y] = p((b.r0 + b.r1) * 0.55, a + b.bend * 0.45 - wa * 0.6), [c2x, c2y] = p((b.r0 + b.r1) * 0.5, a + b.bend * 0.2 + wa * 0.2);
+    glyph.moveTo(x0, y0); glyph.quadraticCurveTo(c1x, c1y, x1, y1); glyph.quadraticCurveTo(c2x, c2y, x2, y2); glyph.closePath(); }
+  glyph.moveTo(mx + e.core * S, my); glyph.arc(mx, my, e.core * S, 0, Math.PI * 2);
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 8; c.shadowOffsetX = 2; c.shadowOffsetY = 4; c.fillStyle = goldFill(my - R, my + R); c.fill(glyph, 'nonzero'); c.restore();
+  c.lineWidth = 1.4; c.strokeStyle = 'rgba(40,28,8,0.75)'; c.stroke(glyph);
+  c.save(); c.translate(-0.8, -1); c.lineWidth = 0.8; c.strokeStyle = 'rgba(255,248,220,0.55)'; c.stroke(glyph); c.restore();
+  // the series line and the title
+  let ty = H - 34;
+  const words = title.toUpperCase().split(' '); let size = 58, lines;
+  for (; size > 22; size -= 2) { c.font = serif(700, size); lines = ['']; for (const w of words) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > W - 40 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+    if (lines.length <= 2 && lines.every(l => c.measureText(l).width <= W - 40)) break; }
+  lines = lines.filter(Boolean); for (let i = lines.length - 1; i >= 0; i--) { raised(lines[i], W / 2, ty, size, W - 40, cream); ty -= size * 1.02; }
+  if (series && !/standalone/i.test(series)) {
+    const S2 = series.toUpperCase(), line = /^the /i.test(series) ? 'FROM ' + S2 : 'FROM ' + (/^(mistborn|skyward|elantris|warbreaker|legion|alcatraz)/i.test(series) ? S2 : 'THE ' + S2);
+    c.font = serif(600, 17); c.letterSpacing = '2px'; c.fillStyle = '#d9bc72'; let fs = 17; while (c.measureText(line).width > W - 40 && fs > 10) { fs--; c.font = serif(600, fs); }
+    c.fillText(line, W / 2, ty - 2); c.letterSpacing = '0px'; }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it';

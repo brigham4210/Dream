@@ -8,7 +8,7 @@
    - author is 'Brandon Sanderson' unless given.
    - cover: an image of the front cover to show when the book is pulled out. You can skip it: an image saved in Den/covers/
      as the title in lowercase with dashes (covers/the-way-of-kings.jpg, .webp or .png; leave out apostrophes, so
-     covers/the-emperors-soul.jpg) is found on its own. Without an image, the book gets a cover drawn in its colour.
+     covers/the-emperors-soul.jpg) is found on its own. Without an image, the book gets a drawn cover in the matching set: its colour, the author, a series medallion and the title.
    Add books anywhere in the list; they move along to make room. */
 window.DEN_BOOKS = [
   '# Elantris',
