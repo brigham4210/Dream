@@ -1,13 +1,14 @@
 /* The library wall: light oak shelving from floor to ceiling and wall to wall, low cupboards along the bottom, an open
-   niche in the middle for the TV, Brandon Sanderson's books (listed in books.js), all one height and nothing else on the shelves, and a rolling
-   ladder on a brass rail. build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z,
-   the floor is y = 0, metres. Click a book to pull it out (again to push it back), the ladder to roll it across. */
+   niche in the middle for the TV, Brandon Sanderson's books (listed in books.js), all one height and nothing else on the shelves.
+   build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z,
+   the floor is y = 0, metres. Click a book to pull it out (again to push it back); with one out, ‹ › or the arrow keys go
+   along the shelf. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
-  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it',
-  at: [0, -3], view: { target: [-2.95, 1.8, 0.3], cam: [-2.75, 1.9, 4.1] },
+  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, all of him · click a book to pull it out, then ‹ › to browse',
+  at: [0, -3], view: { target: [-2.95, 1.9, 0.3], cam: [-2.9, 1.95, 3.35] },
   build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
-const { mk, box, cyl, rod, tube, grp } = tools(g), parts = {};
+const { mk, box } = tools(g), parts = {};
 const X = 3.95, D = 0.38, T = 0.025, BASE = 0.62, NX = 1.0, NTOP = 1.9;
 const back = std(0xffffff, 0.55, 0, { map: M.oak.map }); back.color.setHex(0xd9c6a8);
 
@@ -50,11 +51,24 @@ function spine(title, author, col, w, h, pal) {
   const room = H - 60 - Math.min(aw * as / 11, 110) - 18; c.font = font(700, 20); const tw = c.measureText(title).width, ts = Math.min(W * 0.5, 20 * room / Math.max(tw, 1));
   c.font = font(700, ts); c.textAlign = 'left'; c.fillText(title, 30, 0); c.restore();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// every cover brought to the same brightness: a gamma lift (or dip) that moves its average lightness to one level,
+// so dark scans and pale ones sit together on the shelf
+const LEVEL = 0.5;
+function level(img) {
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0); const im = c.getImageData(0, 0, W, H), px = im.data;
+  let sum = 0; for (let i = 0; i < px.length; i += 16) sum += (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]) / 255;
+  const mean = Math.min(0.95, Math.max(0.02, sum / (px.length / 16))), g = Math.min(1.6, Math.max(0.4, Math.log(LEVEL) / Math.log(mean)));
+  if (Math.abs(g - 1) < 0.03) return cv;
+  const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(v / 255, g);
+  for (let i = 0; i < px.length; i += 4) { px[i] = lut[px[i]]; px[i + 1] = lut[px[i + 1]]; px[i + 2] = lut[px[i + 2]]; }
+  c.putImageData(im, 0, 0); return cv;
+}
 // colours from a cover image, for its spine and back: the colour that fills the cover's left edge (next to the spine),
 // top and bottom; the colour that stands out most from it, for the lettering; and a bright one for the rules
 function palette(img) {
   const W = 48, H = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true });
-  c.drawImage(img, 0, 0, W, H); const px = c.getImageData(0, 0, W, H).data;
+  c.drawImage(img, 0, 0, W, H); const px = c.getImageData(0, 0, W, H).data;   // img: an image or a canvas
   const hex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
   const L = ([r, g, b]) => (0.3 * r + 0.59 * g + 0.11 * b) / 255, sat = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
   const tally = (x0, x1, y0, y1) => { const m = new Map();
@@ -141,7 +155,7 @@ function coverArt(title, series, author, col, d, h) {
     c.fillText(line, W / 2, ty - 2); c.letterSpacing = '0px'; }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
-const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, all of him · click a book to pull it out, the ladder to roll it';
+const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, all of him · click a book to pull it out, then ‹ › to browse';
 const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
 let ri = 0, x = order[0].x0 + 0.01, series = '';
 for (const it of list) {
@@ -158,8 +172,9 @@ for (const it of list) {
   // The spine and back cover then take its colours, so the book matches it
   const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const findCover = (names = opts.cover ? [opts.cover] : ['jpg', 'webp', 'png'].map(e => 'covers/' + slug + '.' + e)) => { if (!names.length) return;
-    new THREE.TextureLoader().load(names[0], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; front.map.dispose(); front.map = t; front.needsUpdate = true;
-      const pal = palette(t.image); side.map.dispose(); side.map = spine(title, short, col, w, h, pal); side.needsUpdate = true; back.color.set(pal.mid); }, undefined, () => findCover(names.slice(1))); };
+    new THREE.ImageLoader().load(names[0], img => { const lit = level(img), t = new THREE.CanvasTexture(lit); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      front.map.dispose(); front.map = t; front.needsUpdate = true;
+      const pal = palette(lit); side.map.dispose(); side.map = spine(title, short, col, w, h, pal); side.needsUpdate = true; back.color.set(pal.mid); }, undefined, () => findCover(names.slice(1))); };
   findCover();
   const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
   // pulled out: it slides off the shelf, then turns a quarter so its front cover faces you, and rises a little
@@ -168,23 +183,30 @@ for (const it of list) {
   m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1;
     for (const o in parts) if (o !== k && o.startsWith('book') && parts[o].t) parts[o].t = 0;   // only one book out at a time
     sound.slide(); note(q.t ? label : LINE);
+    cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) bar.querySelector('span').textContent = (cur + 1) + ' of ' + books.length + ' · ' + title;
     // come close to read the cover, or step back when it goes in
     if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
   parts[k] = p; books.push(m); x += w + 0.0015;
 }
 
-/* ------------------------------------------------------------------- ladder */
-const RAIL = 2.5, RZ = D + 0.07, FOOT = 0.98;
-rod(0.013, 2 * X - 0.3, M.brass, 0, RAIL, RZ);
-for (const x of [-X + 0.2, -NX, NX, X - 0.2]) { tube([x, RAIL, RZ], [x, RAIL, D], 0.008, M.brass); }
-const ladder = grp(3.55, 0, 0), L = Math.hypot(RAIL, FOOT - RZ), ang = Math.atan2(FOOT - RZ, RAIL);
-{ const lt = grp(0, RAIL, RZ, ladder); lt.rotation.x = Math.PI - ang; const { box: lb, mk: lm } = tools(lt);
-  for (const s of [-1, 1]) lb(s * 0.22 - 0.018, s * 0.22 + 0.018, 0, L, -0.035, 0.035, M.oak, lt);
-  for (let y = 0.3; y < L - 0.1; y += 0.3) lb(-0.22, 0.22, y - 0.02, y + 0.02, -0.03, 0.03, M.oak, lt);
-  for (const s of [-1, 1]) { lm(new THREE.TorusGeometry(0.022, 0.006, 8, 20, Math.PI).rotateY(Math.PI / 2), M.brass, lt, s * 0.22, -0.01, 0.0).rotation.x = 0; } }
-for (const s of [-1, 1]) { cyl(0.025, 0.02, M.black, s * 0.22, 0.025, FOOT, ladder, 20).rotation.z = Math.PI / 2; }
-ladder.userData.click = () => { const p = parts.ladder; p.t = p.t ? 0 : 1; sound.slide(); };
-parts.ladder = { set: v => { ladder.position.x = 3.55 - 7.1 * v; } };
+/* --------------------------------------------------------------- browsing */
+// with a book out, ‹ and › (or the arrow keys) swap it for the next one along the shelf; × or Esc puts it back
+let cur = -1;
+const bar = document.createElement('div'); bar.id = 'booknav'; bar.hidden = true;
+bar.innerHTML = '<button data-d="-1" title="Previous book (←)">‹</button><span></span><button data-d="1" title="Next book (→)">›</button><button data-d="0" title="Put it back (Esc)">×</button>';
+const css = document.createElement('style');
+css.textContent = `#booknav{position:fixed;left:50%;top:74px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(250,246,238,.92);box-shadow:0 4px 18px rgba(60,40,20,.18);font:13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#3a3129;z-index:5}
+#booknav[hidden]{display:none}#booknav span{min-width:150px;text-align:center;padding:0 6px;letter-spacing:.02em}
+#booknav button{width:34px;height:34px;border:0;border-radius:50%;background:#2b2520;color:#f6efe3;font-size:20px;line-height:1;cursor:pointer}
+#booknav button:hover{background:#5a4a3c}#booknav button[data-d="0"]{background:transparent;color:#3a3129;font-size:18px}`;
+document.head.append(css); document.body.append(bar);
+const go = i => { if (i < 0 || i >= books.length) return; if (i === cur) return; books[i].userData.click(); };
+const putBack = () => { if (cur >= 0) books[cur].userData.click(); };
+bar.addEventListener('click', e => { const d = e.target.dataset && e.target.dataset.d; if (d === undefined) return; e.stopPropagation(); +d ? go((cur + +d + books.length) % books.length) : putBack(); });
+bar.addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (cur < 0) return; const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (d) go((cur + d + books.length) % books.length); else if (e.key === 'Escape') putBack(); else return;
+  e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
 shadows(g);
 return { parts };
