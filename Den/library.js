@@ -1,11 +1,11 @@
 /* The library wall: light oak shelving from floor to ceiling and wall to wall, low cupboards along the bottom, an open
-   niche in the middle for the TV, Brandon Sanderson's books (listed in books.js), all one height and nothing else on the shelves.
+   niche in the middle for the TV, Brandon Sanderson's books, Sherlock Holmes and Agatha Christie (listed in books.js), all one height and nothing else on the shelves.
    build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z,
    the floor is y = 0, metres. Click a book to pull it out (again to push it back); with one out, ‹ › or the arrow keys go
    along the shelf. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
-  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, all of him · click a book to pull it out, then ‹ › to browse',
-  at: [0, -3], view: { target: [-2.95, 1.9, 0.3], cam: [-2.9, 1.95, 3.35] },
+  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes and Agatha Christie · click a book to pull it out, then ‹ › to browse',
+  at: [0, -3], view: { target: [-0.85, 1.85, 0.3], cam: [-0.85, 1.95, 6.6] },
   build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
 const { mk, box } = tools(g), parts = {};
@@ -122,7 +122,7 @@ function coverArt(title, series, author, col, d, h) {
     c.strokeStyle = 'rgba(40,30,10,0.35)'; c.strokeText(text, 0.6, 0.8); c.restore(); };
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   c.fillStyle = '#efe9d6'; c.font = serif(600, 13); c.letterSpacing = '1px';
-  c.fillText('#1 NEW YORK TIMES BESTSELLING AUTHOR', W / 2, 30); c.letterSpacing = '0px';
+  if (/Sanderson/.test(author)) c.fillText('#1 NEW YORK TIMES BESTSELLING AUTHOR', W / 2, 30); c.letterSpacing = '0px';
   // the author: one name over two big lines, or two names on a line each
   const names = author.split('&').map(n => n.trim().toUpperCase());
   if (names.length === 1) { const [first, ...rest] = names[0].split(' '); raised(first, W / 2, 128, 92, W - 70, cream, 1.18); raised(rest.join(' '), W / 2, 232, 92, W - 34, cream, 1.18); }
@@ -150,18 +150,19 @@ function coverArt(title, series, author, col, d, h) {
     if (lines.length <= 2 && lines.every(l => c.measureText(l).width <= W - 40)) break; }
   lines = lines.filter(Boolean); for (let i = lines.length - 1; i >= 0; i--) { raised(lines[i], W / 2, ty, size, W - 40, cream); ty -= size * 1.02; }
   if (series && !/standalone/i.test(series)) {
-    const S2 = series.toUpperCase(), line = /^the /i.test(series) ? 'FROM ' + S2 : 'FROM ' + (/^(mistborn|skyward|elantris|warbreaker|legion|alcatraz)/i.test(series) ? S2 : 'THE ' + S2);
+    const S2 = series.toUpperCase(), line = /^the /i.test(series) ? 'FROM ' + S2 : /^(mistborn|skyward|elantris|warbreaker|legion|alcatraz)/i.test(series) ? 'FROM ' + S2 : /^(reckoners|cosmere|secret projects)/i.test(series) ? 'FROM THE ' + S2 : S2;
     c.font = serif(600, 17); c.letterSpacing = '2px'; c.fillStyle = '#d9bc72'; let fs = 17; while (c.measureText(line).width > W - 40 && fs > 10) { fs--; c.font = serif(600, fs); }
     c.fillText(line, W / 2, ty - 2); c.letterSpacing = '0px'; }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
-const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, all of him · click a book to pull it out, then ‹ › to browse';
+const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, Sherlock Holmes and Agatha Christie · click a book to pull it out, then ‹ › to browse';
 const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
-let ri = 0, x = order[0].x0 + 0.01, series = '';
+let ri = 0, x = order[0].x0 + 0.01, series = '', writer = 'Brandon Sanderson';
 for (const it of list) {
-  if (typeof it === 'string') { x += 0.025; if (it[0] === '#') series = it.slice(1).trim(); continue; }
+  if (typeof it === 'string') { if (it[0] === '@') { writer = it.slice(1).trim(); series = ''; x += 0.06; continue; }
+    x += 0.025; if (it[0] === '#') series = it.slice(1).trim(); continue; }
   const [title, year, pp, col, , opts = {}] = it, h = BOOK_H, d = BOOK_D, w = 0.008 + pp * 0.000045;
-  const author = opts.author || 'Brandon Sanderson', short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
+  const author = opts.author || writer, short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
   const row = order[ri], back = std(col, 0.6), front = std(0xffffff, 0.55, 0, { map: coverArt(title, series, author, col, d, h) });
