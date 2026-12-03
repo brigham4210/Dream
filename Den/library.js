@@ -36,17 +36,39 @@ rows.push({ x0: -NX + T / 2 + 0.008, x1: NX - T / 2 - 0.008, y: NTOP, h: 2.3 - T
 const pages = std(0xf1ead9, 0.9);
 const BOOK_H = 0.24, BOOK_D = 0.16;   // every book the same height and depth, so the rows line up
 const lum = hex => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; };
-function spine(title, author, col, w, h) {
+// the spine: the title and author down it; in the book's colour, or in colours taken from its cover image (see palette)
+function spine(title, author, col, w, h, pal) {
   const H = 512, W = Math.max(36, Math.round(H * w / h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
-  const ink = lum(col) > 0.55 ? '#2a2623' : '#f3ead8', gold = lum(col) > 0.55 ? '#8a6a2a' : '#d8b25a';
+  const ink = pal ? pal.ink : lum(col) > 0.55 ? '#2a2623' : '#f3ead8', gold = pal ? pal.accent : lum(col) > 0.55 ? '#8a6a2a' : '#d8b25a';
+  const face = pal ? '"Times New Roman", Georgia, serif' : '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  if (pal) { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, pal.top); gr.addColorStop(1, pal.bottom); c.fillStyle = gr; c.fillRect(0, 0, W, H); col = 'rgba(0,0,0,0)'; }
   c.fillStyle = col; c.fillRect(0, 0, W, H); c.fillStyle = gold; c.fillRect(0, 16, W, 2); c.fillRect(0, H - 18, W, 2);
   c.save(); c.translate(W / 2, 0); c.rotate(Math.PI / 2); c.textBaseline = 'middle'; c.fillStyle = ink;
-  const font = (wt, px) => `${wt} ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  const font = (wt, px) => `${wt} ${px}px ${face}`;
   c.font = font(600, 11); const aw = c.measureText(author).width; const as = Math.min(W * 0.34, 11 * (110 / Math.max(aw, 1)));
   c.font = font(600, as); c.textAlign = 'right'; c.fillText(author, H - 26, 0);
   const room = H - 60 - Math.min(aw * as / 11, 110) - 18; c.font = font(700, 20); const tw = c.measureText(title).width, ts = Math.min(W * 0.5, 20 * room / Math.max(tw, 1));
   c.font = font(700, ts); c.textAlign = 'left'; c.fillText(title, 30, 0); c.restore();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// colours from a cover image, for its spine and back: the colour that fills the cover's left edge (next to the spine),
+// top and bottom; the colour that stands out most from it, for the lettering; and a bright one for the rules
+function palette(img) {
+  const W = 48, H = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0, W, H); const px = c.getImageData(0, 0, W, H).data;
+  const hex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const L = ([r, g, b]) => (0.3 * r + 0.59 * g + 0.11 * b) / 255, sat = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+  const tally = (x0, x1, y0, y1) => { const m = new Map();
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4, k = (px[i] >> 5) * 64 + (px[i + 1] >> 5) * 8 + (px[i + 2] >> 5);
+      const e = m.get(k) || [0, 0, 0, 0]; e[0] += px[i]; e[1] += px[i + 1]; e[2] += px[i + 2]; e[3]++; m.set(k, e); }
+    return [...m.values()].map(e => [e[0] / e[3], e[1] / e[3], e[2] / e[3], e[3]]).sort((a, b) => b[3] - a[3]); };
+  const edge = (y0, y1) => tally(0, Math.round(W * 0.3), y0, y1)[0];
+  const top = edge(0, H / 2), bottom = edge(H / 2, H), mid = edge(0, H), all = tally(0, W, 0, H), n = W * H;
+  const big = all.filter(e => e[3] > n * 0.01);
+  const ink = big.reduce((b, e) => { const s = Math.abs(L(e) - L(mid)) + 0.25 * sat(e); return s > b[0] ? [s, e] : b; }, [0, null])[1];
+  const lettering = ink && Math.abs(L(ink) - L(mid)) > 0.45 ? hex(ink) : L(mid) > 0.5 ? '#1e1b18' : '#f3ead8';
+  const accent = big.filter(e => Math.abs(L(e) - L(mid)) > 0.2).sort((a, b) => sat(b) + L(b) - sat(a) - L(a))[0];
+  return { top: hex(top), bottom: hex(bottom), mid: hex(mid), ink: lettering, accent: accent ? hex(accent) : lettering };
+}
 const order = [];
 for (const y of [1.79, 1.41, 1.03, 2.17, BASE + T]) for (const side of [-1, 1]) for (const r of rows) if (Math.abs(r.y - y) < 1e-6 && Math.sign(r.x0 + r.x1) === side) order.push(r);
 for (const r of rows) if (!order.includes(r)) order.push(r);
@@ -129,22 +151,22 @@ for (const it of list) {
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
   const row = order[ri], back = std(col, 0.6), front = std(0xffffff, 0.55, 0, { map: coverArt(title, series, author, col, d, h) });
-  // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.jpg, .webp or .png,
-  // looked for the first time the book comes off the shelf
-  const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  let tried = false;
-  const findCover = (names = opts.cover ? [opts.cover] : ['jpg', 'webp', 'png'].map(e => 'covers/' + slug + '.' + e)) => { tried = true; if (!names.length) return;
-    new THREE.TextureLoader().load(names[0], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; front.map = t; front.needsUpdate = true; }, undefined, () => findCover(names.slice(1))); };
-  if (opts.cover) findCover();
   // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The spine faces the room (+z), so the front cover is the -x side
-  const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, pages, pages, std(0xffffff, 0.6, 0, { map: spine(title, short, col, w, h) }), pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
+  const side = std(0xffffff, 0.6, 0, { map: spine(title, short, col, w, h) });
+  const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, pages, pages, side, pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
+  // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.jpg, .webp or .png.
+  // The spine and back cover then take its colours, so the book matches it
+  const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const findCover = (names = opts.cover ? [opts.cover] : ['jpg', 'webp', 'png'].map(e => 'covers/' + slug + '.' + e)) => { if (!names.length) return;
+    new THREE.TextureLoader().load(names[0], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; front.map.dispose(); front.map = t; front.needsUpdate = true;
+      const pal = palette(t.image); side.map.dispose(); side.map = spine(title, short, col, w, h, pal); side.needsUpdate = true; back.color.set(pal.mid); }, undefined, () => findCover(names.slice(1))); };
+  findCover();
   const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
   // pulled out: it slides off the shelf, then turns a quarter so its front cover faces you, and rises a little
   const p = { set: v => { const out = Math.min(1, v / 0.45), turn = Math.max(0, (v - 0.35) / 0.65), e = turn * turn * (3 - 2 * turn);
     m.position.z = bz + 0.36 * out; m.position.y = by + 0.04 * e; m.rotation.y = Math.PI / 2 * e; } };
   m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1;
     for (const o in parts) if (o !== k && o.startsWith('book') && parts[o].t) parts[o].t = 0;   // only one book out at a time
-    if (q.t && !tried) findCover();
     sound.slide(); note(q.t ? label : LINE);
     // come close to read the cover, or step back when it goes in
     if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
