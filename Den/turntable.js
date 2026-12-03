@@ -1,13 +1,13 @@
 /* The record player: a turntable in an oak plinth on a long low oak credenza, two cream speakers whose cones move with
-   the music, a stack of record sleeves leaning on the wall, records filed in the open middle bay, and a big abstract print
-   above. It plays your own music: the files listed in records.js, or files you choose or drop on the page.
+   the music, a stack of record sleeves leaning on the wall, records filed in the open middle bay (Van Gogh's Sunflowers
+   hang above it: gallery.js). It plays your own music: the files listed in records.js, or files you choose or drop on the page.
    build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z, the floor is y = 0, metres.
    Click the turntable to play or pause, the sleeves to choose music from your computer. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
   name: 'Record player', title: 'Record player', line: 'Plays your own music · click the turntable to play or pause, the sleeves to choose files',
   at: [-3.95, 0.55], turn: Math.PI / 2, view: { target: [0, 1.05, 0.2], cam: [0.7, 1.75, 3.6] },
   build({ THREE, scene, sound, kit }) {
-const { M, tools, shadows, std, rand, tex } = kit, g = new THREE.Group(); scene.add(g);
+const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
 const { mk, box, soft, cyl, tube, grp } = tools(g), parts = {}, rnd = rand(33);
 const L = 1.9, D = 0.45, H = 0.6, LEG = 0.14;
 
@@ -61,14 +61,6 @@ cyl(0.012, 0.008, M.steel, 0.19, PY + 0.004, 0.13, tt, 20);                     
 // record sleeves leaning on the wall: click them to choose music
 const sleeves = grp(0.36, H, 0.06);
 ['#e8dfcc', '#b5654a', '#2f3a4f'].forEach((c, i) => { const s = box(-0.155, 0.155, 0, 0.31, -0.002, 0.002, std(c, 0.75), sleeves); s.position.set(i * 0.012, 0.155, 0.02 + i * 0.012); s.rotation.x = -0.12 + i * 0.01; });
-
-/* -------------------------------------------------------------- the print */
-const art = tex(600, 800, (c, w, h) => { c.fillStyle = '#f2ebde'; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#d9774f'; c.beginPath(); c.arc(w * 0.42, h * 0.38, 150, 0, 7); c.fill();
-  c.fillStyle = '#a9b79a'; c.fillRect(w * 0.18, h * 0.55, w * 0.64, h * 0.22);
-  c.fillStyle = '#3b2f27'; c.fillRect(w * 0.58, h * 0.2, 6, h * 0.6);
-  c.fillStyle = '#e9c08a'; c.beginPath(); c.arc(w * 0.66, h * 0.66, 70, Math.PI, 0); c.fill(); });
-{ const pr = grp(0, 1.68, 0); box(-0.42, 0.42, -0.56, 0.56, 0, 0.03, M.oak, pr); mk(new THREE.PlaneGeometry(0.76, 1.04), std(0xffffff, 0.8, 0, { map: art }), pr, 0, 0, 0.031); }
 
 /* ------------------------------------------------------------------- music */
 let audio = null, list = [], index = 0, playing = false, an = null, buf = null, picker = null, level = 0, speed = 0, turn = 0;
