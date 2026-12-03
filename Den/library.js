@@ -1,10 +1,10 @@
 /* The library wall: light oak shelving from floor to ceiling and wall to wall, low cupboards along the bottom, an open
    niche in the middle for the TV, Brandon Sanderson's books, Sherlock Holmes and Agatha Christie (listed in books.js), all one height and nothing else on the shelves.
    build() adds it to whatever `scene` it is given: the wall is at z = 0, the room is +z,
-   the floor is y = 0, metres. Click a book to pull it out (again to push it back); with one out, ‹ › or the arrow keys go
+   the floor is y = 0, metres. Click a book to pull it out (again to push it back), or a shelf to step up close to it; with one out, ‹ › or the arrow keys go
    along the shelf. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
-  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a book to pull it out, then ‹ › to browse',
+  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a shelf to look closer, a book to pull it out',
   at: [0, -3], view: { target: [-2.95, 1.68, 0.3], cam: [-2.85, 1.78, 4.5] },
   build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
@@ -190,7 +190,7 @@ function leatherSpine(title, col, w, h) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const gilt = std(0xd8b25a, 0.35, 0.6);
 
-const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a book to pull it out, then ‹ › to browse';
+const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a shelf to look closer, a book to pull it out';
 const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
 let ri = 0, x = order[0].x0 + 0.01, series = '', writer = 'Brandon Sanderson';
 for (const it of list) {
@@ -222,8 +222,20 @@ for (const it of list) {
     sound.slide(); note(q.t ? label : LINE);
     cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) { const sp = bar.querySelector('span'); const mine = books.filter(b => b.userData.shelf === m.userData.shelf); sp.textContent = (mine.indexOf(m) + 1) + ' of ' + mine.length + ' · ' + title; sp.title = title; }
     // come close to read the cover, or step back when it goes in
-    if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
+    if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else back2(); };
   m.userData.shelf = writer; parts[k] = p; books.push(m); x += w + 0.0015;   // counted within its author's shelf
+}
+
+/* ------------------------------------------------------------------ cells */
+// click the back of a shelf (anywhere that isn't a book) to step up close to that one cell; click it again to step back
+let zoomed = null;
+const fitCell = r => { const cx = (r.x0 + r.x1) / 2, cy = r.y + r.h / 2, w = r.x1 - r.x0 + 0.08, hh = r.h + 0.08, tan = Math.tan(15 * Math.PI / 180), aspect = innerWidth / innerHeight;
+  const dist = Math.max(w / (2 * tan * aspect), hh / (2 * tan)) * 1.12 + D;
+  const at = scene.localToWorld(new THREE.Vector3(cx, cy, D / 2)); return [at, scene.localToWorld(new THREE.Vector3(cx, cy + 0.03, D / 2 + dist))]; };
+const back2 = () => zoomed ? look(...fitCell(zoomed)) : look();
+for (const r of rows) {
+  const pane = mk(new THREE.PlaneGeometry(r.x1 - r.x0, r.h), M.unseen, g, (r.x0 + r.x1) / 2, r.y + r.h / 2, 0.03);
+  pane.userData.click = () => { sound.click(); zoomed = zoomed === r ? null : r; back2(); };
 }
 
 /* --------------------------------------------------------------- browsing */
