@@ -183,7 +183,7 @@ for (const it of list) {
   m.userData.click = () => { const q = parts[k]; q.t = q.t ? 0 : 1;
     for (const o in parts) if (o !== k && o.startsWith('book') && parts[o].t) parts[o].t = 0;   // only one book out at a time
     sound.slide(); note(q.t ? label : LINE);
-    cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) bar.querySelector('span').textContent = (cur + 1) + ' of ' + books.length + ' · ' + title;
+    cur = q.t ? books.indexOf(m) : -1; bar.hidden = cur < 0; if (cur >= 0) { const sp = bar.querySelector('span'); sp.textContent = (cur + 1) + ' of ' + books.length + ' · ' + title; sp.title = title; }
     // come close to read the cover, or step back when it goes in
     if (q.t) { const at = scene.localToWorld(new THREE.Vector3(m.position.x, by + 0.04, bz + 0.36)); look(at, at.clone().add(new THREE.Vector3(0.04, 0.06, 0.62))); } else look(); };
   parts[k] = p; books.push(m); x += w + 0.0015;
@@ -196,7 +196,7 @@ const bar = document.createElement('div'); bar.id = 'booknav'; bar.hidden = true
 bar.innerHTML = '<button data-d="-1" title="Previous book (←)">‹</button><span></span><button data-d="1" title="Next book (→)">›</button><button data-d="0" title="Put it back (Esc)">×</button>';
 const css = document.createElement('style');
 css.textContent = `#booknav{position:fixed;left:50%;top:74px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(250,246,238,.92);box-shadow:0 4px 18px rgba(60,40,20,.18);font:13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#3a3129;z-index:5}
-#booknav[hidden]{display:none}#booknav span{min-width:150px;text-align:center;padding:0 6px;letter-spacing:.02em}
+#booknav[hidden]{display:none}#booknav span{width:300px;max-width:calc(100vw - 170px);text-align:center;padding:0 6px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #booknav button{width:34px;height:34px;border:0;border-radius:50%;background:#2b2520;color:#f6efe3;font-size:20px;line-height:1;cursor:pointer}
 #booknav button:hover{background:#5a4a3c}#booknav button[data-d="0"]{background:transparent;color:#3a3129;font-size:18px}`;
 document.head.append(css); document.body.append(bar);
