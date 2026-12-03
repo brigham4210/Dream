@@ -129,11 +129,11 @@ for (const it of list) {
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
   const row = order[ri], back = std(col, 0.6), front = std(0xffffff, 0.55, 0, { map: coverArt(title, series, author, col, d, h) });
-  // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.webp, .jpg or .png,
+  // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.jpg, .webp or .png,
   // looked for the first time the book comes off the shelf
   const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let tried = false;
-  const findCover = (names = opts.cover ? [opts.cover] : ['webp', 'jpg', 'png'].map(e => 'covers/' + slug + '.' + e)) => { tried = true; if (!names.length) return;
+  const findCover = (names = opts.cover ? [opts.cover] : ['jpg', 'webp', 'png'].map(e => 'covers/' + slug + '.' + e)) => { tried = true; if (!names.length) return;
     new THREE.TextureLoader().load(names[0], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; front.map = t; front.needsUpdate = true; }, undefined, () => findCover(names.slice(1))); };
   if (opts.cover) findCover();
   // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The spine faces the room (+z), so the front cover is the -x side
