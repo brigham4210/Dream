@@ -7,6 +7,7 @@
      spine is (they are approximate). The colours are simply chosen for each book, not taken from its real cover.
    - author is 'Brandon Sanderson' unless given; a line '@ Name' changes the author for the books after it,
      and starts them on the next shelf down.
+   - leather: a subtitle; the book is drawn bound in leather, gold-stamped, with gilt page edges (no cover image).
    - cover: an image of the front cover to show when the book is pulled out. You can skip it: an image saved in Den/covers/
      as the title in lowercase with dashes (covers/the-way-of-kings.jpg, .webp or .png; leave out apostrophes, so
      covers/the-emperors-soul.jpg) is found on its own. Without an image, the book gets a drawn cover in the matching set: its colour, the author, a series medallion and the title.
@@ -170,4 +171,11 @@ window.DEN_BOOKS = [
   ['Miss Marple\'s Final Cases', 1979, 237, '#9a5a2a', 'hc'],
   ['Problem at Pollensa Bay', 1991, 212, '#5a2a3a', 'hc'],
   ['While the Light Lasts', 1997, 226, '#2a3a4a', 'hc'],
+  '@ Scriptures',
+  // the standard works of The Church of Jesus Christ of Latter-day Saints, bound in leather with gilt edges (drawn, so no cover images)
+  '# The Standard Works',
+  ['The Holy Bible', 1611, 1000, '#1b1918', 'hc', { leather: 'King James Version' }],
+  ['The Book of Mormon', 1830, 560, '#1c2940', 'hc', { leather: 'Another Testament of Jesus Christ' }],
+  ['The Doctrine and Covenants', 1835, 320, '#3a2519', 'hc', { leather: 'of The Church of Jesus Christ of Latter-day Saints' }],
+  ['The Pearl of Great Price', 1851, 90, '#4a1c22', 'hc', { leather: 'A Selection from the Revelations, Translations, and Narrations of Joseph Smith' }],
 ];

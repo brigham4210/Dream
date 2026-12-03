@@ -4,8 +4,8 @@
    the floor is y = 0, metres. Click a book to pull it out (again to push it back); with one out, ‹ › or the arrow keys go
    along the shelf. */
 (window.DREAM_DEN = window.DREAM_DEN || []).push({
-  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes and Agatha Christie · click a book to pull it out, then ‹ › to browse',
-  at: [0, -3], view: { target: [-2.95, 1.55, 0.3], cam: [-2.85, 1.65, 4.1] },
+  name: 'Library', title: 'Library wall', line: 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a book to pull it out, then ‹ › to browse',
+  at: [0, -3], view: { target: [-2.95, 1.68, 0.3], cam: [-2.85, 1.78, 4.5] },
   build({ THREE, scene, sound, kit, RH, look }) {
 const { M, tools, shadows, std, rand } = kit, g = new THREE.Group(); scene.add(g);
 const { mk, box } = tools(g), parts = {};
@@ -155,7 +155,42 @@ function coverArt(title, series, author, col, d, h) {
     c.fillText(line, W / 2, ty - 2); c.letterSpacing = '0px'; }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
-const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, Sherlock Holmes and Agatha Christie · click a book to pull it out, then ‹ › to browse';
+// a leather-bound book: grained leather in the book's colour, a blind-tooled border, the title and a line under it
+// stamped in gold on the front, and on the spine raised bands with the title between them
+function leather(c, W, H, col) {
+  const base = new THREE.Color(col); c.fillStyle = col; c.fillRect(0, 0, W, H);
+  let seed = 3; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < W * H / 9; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.05)'; c.fillRect(r() * W, r() * H, 1 + r() * 2.2, 1 + r() * 1.4); }
+  const g = c.createRadialGradient(W * 0.45, H * 0.4, 10, W / 2, H / 2, Math.max(W, H) * 0.8); g.addColorStop(0, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0.28)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H); return base;
+}
+const GOLD = h => { const g = (h.c).createLinearGradient(0, h.y0, 0, h.y1); g.addColorStop(0, '#f6e3a4'); g.addColorStop(0.5, '#c9a24f'); g.addColorStop(1, '#a77f33'); return g; };
+function leatherCover(title, sub, col, d, h) {
+  const W = 400, H = Math.round(W * h / d), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  leather(c, W, H, col);
+  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 3; c.strokeRect(22, 22, W - 44, H - 44); c.strokeStyle = 'rgba(255,255,255,0.08)'; c.lineWidth = 1; c.strokeRect(24, 24, W - 48, H - 48);
+  const serif = (wt, px) => `${wt} ${px}px "Times New Roman", Georgia, serif`, words = title.toUpperCase().replace(/^THE /, 'THE\n').split('\n');
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  let y = H * 0.36; words.forEach((l, i) => { const size = i === 0 && words.length > 1 ? 22 : 40; c.font = serif(700, size); let s2 = size; while (c.measureText(l).width > W - 90 && s2 > 16) { s2--; c.font = serif(700, s2); }
+    c.letterSpacing = '3px'; c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowOffsetY = 1.5; c.shadowBlur = 2; c.fillStyle = GOLD({ c, y0: y - s2, y1: y }); c.fillText(l, W / 2, y); y += s2 * 1.35; });
+  c.shadowColor = 'transparent'; c.letterSpacing = '0px';
+  c.fillStyle = GOLD({ c, y0: y, y1: y + 2 }); c.fillRect(W / 2 - 46, y - 6, 92, 1.5);
+  c.font = serif('italic 400', 15); const lines = ['']; for (const w of sub.split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > W - 110) lines.push(w); else lines[lines.length - 1] = t; }
+  lines.forEach((l, i) => { c.fillStyle = '#d9b968'; c.fillText(l, W / 2, y + 22 + i * 20); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function leatherSpine(title, col, w, h) {
+  const H = 512, W = Math.max(36, Math.round(H * w / h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  leather(c, W, H, col);
+  for (const by of [52, 120, H - 120, H - 52]) { const g = c.createLinearGradient(0, by - 7, 0, by + 7); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.45, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(0,0,0,0.35)'); c.fillStyle = g; c.fillRect(0, by - 7, W, 14);
+    c.fillStyle = '#c9a24f'; c.fillRect(0, by - 9, W, 1.2); c.fillRect(0, by + 8, W, 1.2); }
+  c.save(); c.translate(W / 2, H / 2); c.rotate(Math.PI / 2); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const T = title.toUpperCase().replace(/^THE /, ''); let s = Math.min(W * 0.5, 26); c.font = `700 ${s}px "Times New Roman", Georgia, serif`;
+  while (c.measureText(T).width > H - 280 && s > 8) { s--; c.font = `700 ${s}px "Times New Roman", Georgia, serif`; }
+  c.letterSpacing = '2px'; c.fillStyle = GOLD({ c, y0: -s / 2, y1: s / 2 }); c.fillText(T, 0, 0); c.restore();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const gilt = std(0xd8b25a, 0.35, 0.6);
+
+const list = (window.DEN_BOOKS || []), books = [], LINE = '· ' + 'Brandon Sanderson, Sherlock Holmes, Agatha Christie and the scriptures · click a book to pull it out, then ‹ › to browse';
 const note = text => { const n = document.getElementById('note'); if (n) n.textContent = text; };
 let ri = 0, x = order[0].x0 + 0.01, series = '', writer = 'Brandon Sanderson';
 for (const it of list) {
@@ -166,10 +201,10 @@ for (const it of list) {
   const author = opts.author || writer, short = author.split('&').map(n => n.trim().split(' ').pop().toUpperCase()).join(' · ');
   while (ri < order.length && x + w > order[ri].x1) { ri++; if (ri < order.length) x = order[ri].x0 + 0.01; }
   if (ri >= order.length) break;
-  const row = order[ri], back = std(col, 0.6), front = std(0xffffff, 0.55, 0, { map: coverArt(title, series, author, col, d, h) });
+  const lea = opts.leather, row = order[ri], back = std(col, lea ? 0.7 : 0.6), front = std(0xffffff, lea ? 0.7 : 0.55, 0, { map: lea ? leatherCover(title, lea, col, d, h) : coverArt(title, series, author, col, d, h) });
   // BoxGeometry faces: +x, -x, +y, -y, +z, -z. The spine faces the room (+z), so the front cover is the -x side
-  const side = std(0xffffff, 0.6, 0, { map: spine(title, short, col, w, h) });
-  const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, pages, pages, side, pages], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
+  const side = std(0xffffff, lea ? 0.7 : 0.6, 0, { map: lea ? leatherSpine(title, col, w, h) : spine(title, short, col, w, h) }), edge = lea ? gilt : pages;
+  const m = mk(new THREE.BoxGeometry(w, h, d), [back, front, edge, edge, side, edge], g, x + w / 2, row.y + h / 2, D - 0.02 - d / 2);
   // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.jpg, .webp or .png.
   // The spine and back cover then take its colours, so the book matches it
   const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -177,7 +212,7 @@ for (const it of list) {
     new THREE.ImageLoader().load(names[0], img => { const lit = level(img), t = new THREE.CanvasTexture(lit); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       front.map.dispose(); front.map = t; front.needsUpdate = true;
       const pal = palette(lit); side.map.dispose(); side.map = spine(title, short, col, w, h, pal); side.needsUpdate = true; back.color.set(pal.mid); }, undefined, () => findCover(names.slice(1))); };
-  findCover();
+  if (!lea) findCover();
   const bz = m.position.z, by = m.position.y, k = 'book' + books.length, label = '· ' + title + ' · ' + (series ? series + ', ' : '') + year;
   // pulled out: it slides off the shelf, then turns a quarter so its front cover faces you, and rises a little
   const p = { set: v => { const out = Math.min(1, v / 0.45), turn = Math.max(0, (v - 0.35) / 0.65), e = turn * turn * (3 - 2 * turn);
