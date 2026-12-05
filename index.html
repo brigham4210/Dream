@@ -4,37 +4,121 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dream</title>
-<meta name="description" content="Brigham Chen's Dream projects: an interactive 3D garage of dream cars, a walk-in closet, a music room, a kitchen, a workout room and a den.">
+<meta name="description" content="Brigham Chen's Dream house: a one-story home over a furnished basement, drawn as a floor plan and a 3D dollhouse. Click a room to walk into it in 3D: the garage, the closet, the kitchen, the den, the music room and the workout room.">
 <style>
-  :root { --bg: #ecebe7; --fg: #1c1d1f; --muted: #6b6c6e; --card: #ffffff; --line: rgba(0,0,0,.08); --accent: #1c1d1f; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #151618; --fg: #ececea; --muted: #9a9b9d; --card: #1f2023; --line: rgba(255,255,255,.08); --accent: #ececea; color-scheme: dark; } }
+  :root { --bg: #ecebe7; --fg: #1c1d1f; --muted: #6b6c6e; --card: #ffffff; --line: rgba(0,0,0,.08); --accent: #c98d3f;
+          --floor: #fbfaf6; --wall: #26272a; --built: #f4e6cc; --hatch: rgba(0,0,0,.07); --stage: #f6f5f1; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151618; --fg: #ececea; --muted: #9a9b9d; --card: #1f2023; --line: rgba(255,255,255,.08); --accent: #e0a75a;
+          --floor: #232427; --wall: #e4e3df; --built: #3a3226; --hatch: rgba(255,255,255,.07); --stage: #1b1c1f; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { min-height: 100vh; background: var(--bg); color: var(--fg); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
          padding: max(28px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); }
-  .wrap { max-width: 980px; margin: 0 auto; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
   .brand { font-size: 13px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; }
   header a { color: var(--muted); font-size: 13px; text-decoration: none; }
   header a:hover { color: var(--fg); }
-  h1 { font-size: clamp(40px, 8vw, 76px); line-height: .95; letter-spacing: -.03em; margin: 72px 0 16px; text-wrap: balance; }
-  .lede { color: var(--muted); font-size: 17px; line-height: 1.55; max-width: 34em; margin: 0 0 48px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
-  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; color: inherit; text-decoration: none;
-          transition: transform .2s, box-shadow .2s; }
-  .card:hover, .card:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,.14); outline: none; }
-  .art { aspect-ratio: 16 / 9; background: linear-gradient(#f6f6f4, #d9d9d5); position: relative; }
-  @media (prefers-color-scheme: dark) { .art { background: linear-gradient(#2a2b2e, #1a1b1d); } }
-  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .body { padding: 20px 22px 22px; }
-  .body h2 { margin: 0 0 6px; font-size: 20px; }
-  .body p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  h1 { font-size: clamp(38px, 6.4vw, 68px); line-height: .95; letter-spacing: -.03em; margin: 56px 0 14px; text-wrap: balance; }
+  .lede { color: var(--muted); font-size: 17px; line-height: 1.55; max-width: 40em; margin: 0 0 32px; }
+
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 7px 15px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .legend { display: flex; gap: 16px; color: var(--muted); font-size: 12.5px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--line); }
+  .legend .b { background: var(--built); }
+  .legend .e { background: repeating-linear-gradient(45deg, var(--floor) 0 3px, var(--hatch) 3px 4px), var(--floor); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--stage); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; aspect-ratio: 94 / 62; }
+  .stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage .three { position: absolute; inset: 0; display: none; }
+  .stage.is3d .three { display: block; }
+  .stage.is3d > svg { display: none; }
+  .three canvas { display: block; touch-action: none; }
+  .labels3d { position: absolute; inset: 0; pointer-events: none; }
+  .lbl { font-size: 11.5px; color: var(--muted); background: color-mix(in srgb, var(--card) 82%, transparent); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .lbl.built { color: var(--fg); font-weight: 700; box-shadow: 0 1px 0 var(--accent); }
+  .lbl.small { font-size: 10px; padding: 1px 5px; }
+  .hint { position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: var(--muted); pointer-events: none; }
+  .err3d { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; padding: 20px; text-align: center; }
+
+  /* the 2D plan */
+  .room { cursor: default; outline: none; }
+  .room rect.f { fill: var(--floor); transition: fill .15s; }
+  .room.built { cursor: pointer; }
+  .room.built rect.f { fill: var(--built); }
+  .room.empty rect.h { fill: url(#hatch); pointer-events: none; }
+  .room.hall rect.f { fill: var(--floor); }
+  .room.lit rect.f, .room:focus-visible rect.f { fill: color-mix(in srgb, var(--accent) 26%, var(--floor)); }
+  .room.on rect.f { fill: color-mix(in srgb, var(--accent) 40%, var(--floor)); }
+  .room.empty:not(.hall) { cursor: pointer; }
+  .fx { pointer-events: none; }
+  .fx rect, .fx circle { stroke: color-mix(in srgb, var(--wall) 45%, transparent); stroke-width: .07; }
+  .fx line { stroke: color-mix(in srgb, var(--wall) 55%, transparent); stroke-width: .08; }
+  .walls line { stroke: var(--wall); stroke-linecap: square; }
+  .doors path, .doors line { fill: none; stroke: var(--wall); stroke-width: .1; }
+  .doors .arc { stroke-dasharray: .3 .25; stroke: color-mix(in srgb, var(--wall) 60%, transparent); }
+  .doors .garage { stroke-dasharray: .6 .4; stroke-width: .14; }
+  .win rect { fill: var(--stage); stroke: var(--wall); stroke-width: .08; }
+  .win line { stroke: var(--wall); stroke-width: .06; }
+  .names { pointer-events: none; }
+  .names text { fill: var(--muted); text-anchor: middle; font-family: inherit; paint-order: stroke; stroke: var(--floor); stroke-width: .32px; stroke-linejoin: round; }
+  .names .built text { stroke: var(--built); }
+  .names .n { font-size: 1.45px; font-weight: 600; letter-spacing: .02em; }
+  .names .built .n { fill: var(--fg); font-weight: 700; }
+  .names .d { font-size: .95px; }
+  .names .small .n { font-size: 1.02px; }
+  .names .small .d { font-size: .78px; }
+  .names .go { font-size: .95px; fill: var(--accent); font-weight: 700; }
+  .marks text { fill: var(--muted); font-size: 1.05px; font-family: inherit; }
+  .marks line, .marks path { stroke: var(--muted); stroke-width: .1; fill: none; }
+  .slab { fill: url(#earth); stroke: color-mix(in srgb, var(--wall) 30%, transparent); stroke-width: .12; stroke-dasharray: .5 .4; }
+
+  /* the side panel */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .panel .art { aspect-ratio: 16 / 9; background: linear-gradient(#f6f6f4, #d9d9d5); position: relative; }
+  @media (prefers-color-scheme: dark) { .panel .art { background: linear-gradient(#2a2b2e, #1a1b1d); } }
+  .panel .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .panel .body { padding: 18px 20px 20px; }
+  .panel .kicker { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .panel h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.01em; }
+  .panel .dims { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .panel p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
   .tags span { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-  .go { margin-top: 16px; font-size: 13px; font-weight: 600; }
-  footer { margin-top: 64px; color: var(--muted); font-size: 12.5px; }
+  .enter { display: inline-block; background: var(--fg); color: var(--bg); text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 18px; border-radius: 999px; }
+  .enter:hover { opacity: .88; }
+  .soon { display: inline-block; font-size: 12.5px; color: var(--muted); border: 1px dashed var(--muted); border-radius: 999px; padding: 6px 12px; }
+  .back { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; padding: 0; margin-top: 16px; cursor: pointer; display: block; }
+  .back:hover { color: var(--fg); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 18px; }
+  .stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 20px; letter-spacing: -.01em; }
+  .stats span { font-size: 12px; color: var(--muted); }
+  .list h3 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+  .list ul { list-style: none; margin: 0; padding: 0; }
+  .list li button, .list li a { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; width: 100%; padding: 6px 8px; margin: 0 -8px; border-radius: 8px;
+         font-size: 14px; cursor: pointer; width: calc(100% + 16px); }
+  .list li button:hover, .list li a:hover, .list li button:focus-visible, .list li a:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .list .built { font-weight: 600; }
+  .list .empty { color: var(--muted); }
+  .list small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 12.5px; }
   footer a { color: inherit; }
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -43,13 +127,36 @@
     <a href="https://brigham4210.github.io/">← brigham4210.github.io</a>
   </header>
 
-  <h1>Things I'd love to own, built in 3D.</h1>
-  <p class="lede">A small collection of interactive pieces. Each one runs right in the browser: drag to look around, scroll to zoom, and click parts to open them.</p>
+  <h1>A dream house, built a room at a time.</h1>
+  <p class="lede">A one-story home over a furnished basement. The coloured rooms are built: click one to walk into it in 3D. The hatched rooms are still empty.</p>
 
-  <div class="grid">
-    <a class="card" href="Garage/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+  <div class="bar">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div class="seg" role="group" aria-label="Floor">
+        <button type="button" data-floor="main" aria-pressed="true">Main floor</button>
+        <button type="button" data-floor="basement" aria-pressed="false">Basement</button>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="plan" aria-pressed="true">Plan</button>
+        <button type="button" data-view="3d" aria-pressed="false">3D</button>
+      </div>
+    </div>
+    <div class="legend"><span><i class="b"></i>Built</span><span><i class="e"></i>Empty</span></div>
+  </div>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <svg id="plan" viewBox="-4 -4 96 62" role="img" aria-label="Floor plan"></svg>
+      <div class="three" id="three"></div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <footer>Made by Brigham Chen · <a href="https://github.com/brigham4210/Dream">Source on GitHub</a></footer>
+</div>
+
+<template id="art-garage"><svg viewBox="0 0 320 180">
           <rect x="0" y="118" width="320" height="62" fill="#000" opacity=".05"/>
           <rect x="128" y="22" width="64" height="40" fill="#f3ead3" stroke="#222" stroke-width="2"/>
           <path d="M134 50l10-8 9 5 12-9 10 6 11-4" stroke="#b3261e" stroke-width="1.6" fill="none"/>
@@ -65,18 +172,8 @@
             <circle cx="30" cy="0" r="13" fill="#1a1a1a"/><circle cx="122" cy="0" r="13" fill="#1a1a1a"/>
             <circle cx="30" cy="0" r="7" fill="#d8dadc"/><circle cx="122" cy="0" r="7" fill="#d8dadc"/>
           </g>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>Dream Garage</h2>
-        <p>A 3D showroom with a 1977 Leyland Mini 1000, a lowered 1966 Chevrolet C10 stepside and an Initial D–style 1986 Toyota AE86 Trueno with pop-up headlamps, parked side by side under a framed US road map.</p>
-        <div class="tags"><span>three.js</span><span>WebGL</span><span>Vanilla JS</span></div>
-        <div class="go">Enter the garage →</div>
-      </div>
-    </a>
-    <a class="card" href="Closet/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+        </svg></template>
+<template id="art-closet"><svg viewBox="0 0 320 180">
           <rect x="0" y="150" width="320" height="30" fill="#000" opacity=".05"/>
           <rect x="40" y="26" width="240" height="5" rx="2.5" fill="#b9bcc0"/>
           <defs><path id="tee" d="M-9 0q9 8 18 0l14 5 9 15-9 6-6-7v52h-34v-52l-6 7-9-6 9-15z"/></defs>
@@ -85,18 +182,8 @@
           <use href="#tee" x="160" y="46" fill="#6f8fb4"/>
           <use href="#tee" x="205" y="46" fill="#5a6040"/>
           <use href="#tee" x="250" y="46" fill="#b48a5c"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>My Closet</h2>
-        <p>A walk-in closet with the 18 pieces I wear: T-shirts and shirts, knits, four jackets and three pairs of trousers, hanging in soft folds on three walls.</p>
-        <div class="tags"><span>three.js</span><span>WebGL</span><span>Vanilla JS</span></div>
-        <div class="go">Open the closet →</div>
-      </div>
-    </a>
-    <a class="card" href="Music/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+        </svg></template>
+<template id="art-music"><svg viewBox="0 0 320 180">
           <rect x="0" y="140" width="320" height="40" fill="#000" opacity=".05"/>
           <rect x="18" y="30" width="150" height="88" fill="#5a3a22"/>
           <path d="M22 30v88M34 30v88M46 30v88M58 30v88M70 30v88M82 30v88M94 30v88M106 30v88M118 30v88M130 30v88M142 30v88M154 30v88M166 30v88" stroke="#17120e" stroke-width="3"/>
@@ -113,18 +200,8 @@
           <rect x="246" y="24" width="56" height="124" fill="#2a2c30" stroke="#111" stroke-width="4"/>
           <path d="M274 24v124" stroke="#111" stroke-width="3"/><rect x="252" y="30" width="44" height="9" fill="#3a0c0a"/><rect x="258" y="33" width="32" height="3" fill="#ff3b30"/>
           <path d="M262 148v-62" stroke="#cfd2d6" stroke-width="2"/><rect x="258" y="70" width="8" height="18" rx="4" fill="#b9a98a"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>My Music Room</h2>
-        <p>A grand piano, three guitars on the wall (acoustic, electric and bass), a drum kit and a cajón, all playable, plus a vocal booth and two live video cameras.</p>
-        <div class="tags"><span>three.js</span><span>Web Audio</span><span>Vanilla JS</span></div>
-        <div class="go">Step into the music room →</div>
-      </div>
-    </a>
-    <a class="card" href="Kitchen/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+        </svg></template>
+<template id="art-kitchen"><svg viewBox="0 0 320 180">
           <rect x="0" y="150" width="320" height="30" fill="#000" opacity=".05"/>
           <rect x="196" y="22" width="92" height="56" fill="#bcdcf2" stroke="#111" stroke-width="4"/>
           <path d="M198 78q20-26 44-12t44-6v18z" fill="#6fae5a"/><path d="M242 22v56M196 44h92" stroke="#111" stroke-width="3"/>
@@ -135,18 +212,8 @@
           <path d="M120 103h80" stroke="#c9a252" stroke-width="3" stroke-linecap="round"/><circle cx="126" cy="96" r="3" fill="#c9a252"/><circle cx="143" cy="96" r="3" fill="#c9a252"/><circle cx="160" cy="96" r="3" fill="#c9a252"/><circle cx="177" cy="96" r="3" fill="#c9a252"/><circle cx="194" cy="96" r="3" fill="#c9a252"/>
           <path d="M168 84v-10h34v10z" fill="#c4511f"/><path d="M165 74h40" stroke="#c4511f" stroke-width="4" stroke-linecap="round"/>
           <path d="M160 0v28" stroke="#111" stroke-width="1.5"/><path d="M140 44a20 18 0 0 1 40 0z" fill="#c9a252"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>My Dream Kitchen</h2>
-        <p>Light wood cabinets under marble, a clear island, a stand mixer, crêpe maker and rice cooker, a six-burner range with a wok and bamboo steamers, a wood-fired pizza oven, a comal, and a Korean barbecue and hotpot table under copper extractors. Everything opens, lights or rings.</p>
-        <div class="tags"><span>three.js</span><span>Web Audio</span><span>Vanilla JS</span></div>
-        <div class="go">Walk into the kitchen →</div>
-      </div>
-    </a>
-    <a class="card" href="Gym/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+        </svg></template>
+<template id="art-gym"><svg viewBox="0 0 320 180">
           <rect x="0" y="150" width="320" height="30" fill="#000" opacity=".05"/>
           <rect x="16" y="22" width="188" height="118" fill="#cfdde2" stroke="#9aa0a6" stroke-width="2"/>
           <path d="M63 22v118M110 22v118M157 22v118" stroke="#8d979c" stroke-width="1"/>
@@ -159,18 +226,8 @@
           <path d="M214 72h92" stroke="#b9bcc0" stroke-width="3" stroke-linecap="round"/>
           <rect x="218" y="50" width="7" height="44" rx="2" fill="#c4261d"/><rect x="226" y="54" width="5" height="36" rx="2" fill="#1f55b5"/>
           <rect x="295" y="50" width="7" height="44" rx="2" fill="#c4261d"/><rect x="289" y="54" width="5" height="36" rx="2" fill="#1f55b5"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>My Workout Room</h2>
-        <p>A wall of mirrors that really reflect, a double dance barre, a treadmill, a power rack with a loaded barbell and a lat pulldown on cable and pulleys, dumbbells, kettlebells and a bench.</p>
-        <div class="tags"><span>three.js</span><span>Web Audio</span><span>Vanilla JS</span></div>
-        <div class="go">Step into the workout room →</div>
-      </div>
-    </a>
-    <a class="card" href="Den/">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 320 180">
+        </svg></template>
+<template id="art-den"><svg viewBox="0 0 320 180">
           <rect x="0" y="150" width="320" height="30" fill="#000" opacity=".05"/>
           <rect x="14" y="14" width="210" height="136" fill="#e2c79c"/>
           <path d="M14 46h210M14 78h210M14 110h210M58 14v96M180 14v96" stroke="#c9a06a" stroke-width="3"/>
@@ -182,18 +239,307 @@
           <rect x="40" y="128" width="150" height="26" rx="9" fill="#f1ebe0" stroke="rgba(0,0,0,.12)"/><rect x="36" y="118" width="158" height="16" rx="7" fill="#f6f1e8" stroke="rgba(0,0,0,.12)"/>
           <path d="M276 150l12-60M276 150l-6-60" stroke="#c9a06a" stroke-width="3"/><path d="M262 66h34l3 26h-40z" fill="#efe6d4" stroke="rgba(0,0,0,.12)"/>
           <rect x="242" y="114" width="48" height="26" rx="6" fill="#9a6436"/>
-        </svg>
-      </div>
-      <div class="body">
-        <h2>My Dream Den</h2>
-        <p>A calm lounge in warm neutrals: a floor-to-ceiling oak library wall holding every Brandon Sanderson book, Sherlock Holmes, Agatha Christie and the LDS scriptures, all of Van Gogh’s Sunflowers framed on the wall, a TV showing ambient art, a low bouclé sofa, a travertine table, a record player that plays your own music, and a leather reading chair by a big window.</p>
-        <div class="tags"><span>three.js</span><span>Web Audio</span><span>Vanilla JS</span></div>
-        <div class="go">Settle into the den →</div>
-      </div>
-    </a>
-  </div>
+        </svg></template>
 
-  <footer>Made by Brigham Chen · <a href="https://github.com/brigham4210/Dream">Source on GitHub</a></footer>
-</div>
+<script type="module">
+import { FLOORS, ROOMS, DOORS, WINDOWS, area, isBuilt, wallRuns } from './plan.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+const svg = $('#plan'), panel = $('#panel'), stage = $('#stage'), hint = $('#hint');
+const canHover = matchMedia('(hover: hover)').matches;
+const byId = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+const ft = (n) => `${Math.round(n * 10) / 10}′`;
+const fmt = (n) => n.toLocaleString('en-US');
+const named = (r) => r.kind !== 'hall' && r.kind !== 'stairs';
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const state = { floor: 'main', view: 'plan', selected: null, hover: null };
+{
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('floor') === 'basement') state.floor = 'basement';
+  if (h.get('view') === '3d') state.view = '3d';
+}
+
+// ── 2D plan ───────────────────────────────────────────────
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent?.appendChild(e);
+  return e;
+}
+function drawFixture(f, g) {
+  if (f.t === 'rect') el('rect', { x: f.x, y: f.y, width: f.w, height: f.h, rx: Math.min(f.r, f.w / 2, f.h / 2), fill: f.c, 'fill-opacity': f.glass ? .3 : f.z < .1 ? .55 : .92 }, g);
+  else if (f.t === 'circle') el('circle', { cx: f.x, cy: f.y, r: f.r, fill: f.c, 'fill-opacity': .92 }, g);
+  else el('line', { x1: f.x1, y1: f.y1, x2: f.x2, y2: f.y2 }, g);
+}
+function drawPlan() {
+  svg.innerHTML = `<defs>
+    <pattern id="hatch" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".14" height="1.1" fill="var(--hatch)"/></pattern>
+    <pattern id="earth" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="1.6" height="1.6" fill="var(--stage)"/><rect width=".12" height="1.6" fill="var(--hatch)"/></pattern>
+  </defs>`;
+  const floor = FLOORS.find(f => f.id === state.floor);
+  const rooms = ROOMS.filter(r => r.floor === floor.id);
+  svg.setAttribute('aria-label', `${floor.name} floor plan`);
+
+  el('polygon', { points: floor.outline.map(p => p.join(',')).join(' '), fill: 'var(--floor)' }, svg);
+  if (floor.slab) {
+    const [x, y, w, h] = floor.slab;
+    el('rect', { x, y, width: w, height: h, class: 'slab' }, svg);
+    const t = el('text', { x: x + w / 2, y: y + h / 2, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 1.1 }, svg);
+    t.textContent = 'Under the garage: not dug out';
+  }
+
+  const roomsG = el('g', {}, svg), fxG = el('g', { class: 'fx' }, svg);
+  for (const r of rooms) {
+    const cls = ['room', isBuilt(r) ? 'built' : 'empty', r.kind === 'hall' || r.kind === 'stairs' ? 'hall' : ''].join(' ');
+    const g = el('g', { class: cls, 'data-id': r.id }, roomsG);
+    if (named(r)) {
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', isBuilt(r) ? 'link' : 'button');
+      g.setAttribute('aria-label', isBuilt(r) ? `${r.name}: enter` : `${r.name} (empty)`);
+    }
+    for (const [x, y, w, h] of r.rects) {
+      el('rect', { class: 'f', x, y, width: w, height: h }, g);
+      if (!isBuilt(r) && named(r)) el('rect', { class: 'h', x, y, width: w, height: h }, g);
+    }
+    for (const f of r.fixtures || []) drawFixture(f, fxG);
+  }
+
+  // Walls, doors and windows.
+  const runs = wallRuns(floor.id);
+  const wg = el('g', { class: 'walls' }, svg);
+  for (const w of runs.walls) {
+    const [x1, y1, x2, y2] = w.o === 'h' ? [w.a, w.c, w.b, w.c] : [w.c, w.a, w.c, w.b];
+    el('line', { x1, y1, x2, y2, 'stroke-width': w.exterior ? .8 : .38 }, wg);
+  }
+  const winG = el('g', { class: 'win' }, svg);
+  for (const [o, c, a, b] of runs.windows) {
+    if (o === 'h') { el('rect', { x: a, y: c - .4, width: b - a, height: .8 }, winG); el('line', { x1: a, y1: c, x2: b, y2: c }, winG); }
+    else { el('rect', { x: c - .4, y: a, width: .8, height: b - a }, winG); el('line', { x1: c, y1: a, x2: c, y2: b }, winG); }
+  }
+  const dg = el('g', { class: 'doors' }, svg);
+  for (const d of DOORS[floor.id]) {
+    const type = d.type || 'door';
+    if (type === 'open') continue;
+    if (type === 'garage') {
+      el('line', { class: 'garage', x1: d.x, y1: d.y - 1.2, x2: d.x + d.len, y2: d.y - 1.2 }, dg);
+      continue;
+    }
+    const end = d.hinge === 'end';
+    const hx = d.o === 'h' ? d.x + (end ? d.len : 0) : d.x, hy = d.o === 'v' ? d.y + (end ? d.len : 0) : d.y;
+    const jx = d.o === 'h' ? d.x + (end ? 0 : d.len) : d.x, jy = d.o === 'v' ? d.y + (end ? 0 : d.len) : d.y;
+    const lx = d.o === 'h' ? hx : hx + d.into * d.len, ly = d.o === 'h' ? hy + d.into * d.len : hy;
+    const cross = (lx - hx) * (jy - hy) - (ly - hy) * (jx - hx);
+    el('line', { x1: hx, y1: hy, x2: lx, y2: ly }, dg);
+    el('path', { class: 'arc', d: `M${lx} ${ly}A${d.len} ${d.len} 0 0 ${cross > 0 ? 1 : 0} ${jx} ${jy}` }, dg);
+    if (d.front) {
+      el('rect', { x: d.x - 2, y: d.y + .4, width: d.len + 4, height: 2.6, rx: .3, fill: 'none', stroke: 'var(--muted)', 'stroke-width': .1 }, svg);
+    }
+  }
+
+  // Names and sizes.
+  const ng = el('g', { class: 'names' }, svg);
+  for (const r of rooms) {
+    if (r.kind === 'hall' && r.id !== 'entry') continue;
+    const [x, y, w, h] = r.rects[0];
+    const [cx, cy] = r.label || [x + w / 2, y + h / 2];
+    const g = el('g', { class: (isBuilt(r) ? 'built ' : '') + (r.small ? 'small' : '') }, ng);
+    if (r.kind === 'stairs') {
+      const t = el('text', { x: cx, y: cy + .4, class: 'n' }, g);
+      t.textContent = r.run === 'down' ? 'DN ↑' : 'UP ↓';
+      continue;
+    }
+    const n = el('text', { x: cx, y: cy - (isBuilt(r) ? .5 : 0), class: 'n' }, g);
+    n.textContent = (r.small && r.short) || r.name;
+    if (r.kind !== 'hall') {
+      const dm = el('text', { x: cx, y: cy + (r.small ? 1.1 : 1.5) - (isBuilt(r) ? .5 : 0), class: 'd' }, g);
+      dm.textContent = `${ft(w)} × ${ft(h)}`;
+    }
+    if (isBuilt(r)) {
+      const go = el('text', { x: cx, y: cy + 2.7, class: 'go' }, g);
+      go.textContent = 'Enter →';
+    }
+  }
+
+  // North arrow, street and a scale bar.
+  const m = el('g', { class: 'marks' }, svg);
+  el('path', { d: 'M86 54.4l1.1 2.6-1.1-.7-1.1.7z', fill: 'var(--muted)', stroke: 'none' }, m);
+  const nt = el('text', { x: 86, y: 53.8, 'text-anchor': 'middle' }, m); nt.textContent = 'N';
+  el('line', { x1: 0, y1: 55.5, x2: 10, y2: 55.5 }, m);
+  el('line', { x1: 0, y1: 55, x2: 0, y2: 56 }, m); el('line', { x1: 5, y1: 55.2, x2: 5, y2: 55.8 }, m); el('line', { x1: 10, y1: 55, x2: 10, y2: 56 }, m);
+  const st = el('text', { x: 11, y: 55.85 }, m); st.textContent = '10 ft';
+  if (floor.id === 'main') { const s = el('text', { x: 44, y: 55.8, 'text-anchor': 'middle' }, m); s.textContent = 'Street'; }
+  else { const s = el('text', { x: 44, y: 55.8, 'text-anchor': 'middle' }, m); s.textContent = 'Below grade · egress windows on the back wall'; }
+
+  paintPlan();
+}
+function paintPlan() {
+  for (const g of svg.querySelectorAll('.room')) {
+    g.classList.toggle('lit', g.dataset.id === state.hover);
+    g.classList.toggle('on', g.dataset.id === state.selected);
+  }
+}
+const roomOf = (e) => e.target.closest?.('.room')?.dataset.id;
+svg.addEventListener('pointerover', (e) => { const id = roomOf(e); if (id && named(byId[id])) hoverRoom(id); });
+svg.addEventListener('pointerleave', () => hoverRoom(null));
+svg.addEventListener('pointerout', (e) => { if (!e.relatedTarget?.closest?.('.room')) hoverRoom(null); });
+svg.addEventListener('click', (e) => { const id = roomOf(e); if (id && named(byId[id])) clickRoom(id, e.pointerType); });
+svg.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const id = roomOf(e); if (!id) return;
+  e.preventDefault();
+  isBuilt(byId[id]) ? enter(id) : select(id);
+});
+svg.addEventListener('focusin', (e) => { const id = roomOf(e); if (id) hoverRoom(id); });
+
+// ── interaction shared by both views ──────────────────────
+function hoverRoom(id) {
+  if (id && !named(byId[id])) id = null;
+  if (id === state.hover) return;
+  state.hover = id;
+  paintPlan();
+  dollhouse?.setHover(id);
+  stage.style.cursor = '';
+  renderPanel();
+}
+function clickRoom(id, pointerType) {
+  const r = byId[id];
+  if (!named(r)) return;
+  // With a mouse, a built room opens straight away; on touch the first tap shows it, the second goes in.
+  if (isBuilt(r) && (canHover && pointerType !== 'touch' || state.selected === id)) return enter(id);
+  select(state.selected === id && !isBuilt(r) ? null : id);
+}
+function select(id) {
+  state.selected = id;
+  paintPlan();
+  dollhouse?.setSelected(id);
+  renderPanel();
+}
+function enter(id) { const r = byId[id]; if (r?.href) location.href = r.href; }
+
+// ── panel ─────────────────────────────────────────────────
+function miniPlan(r) {
+  const pad = 1.5, xs = r.rects.flatMap(([x, , w]) => [x, x + w]), ys = r.rects.flatMap(([, y, , h]) => [y, y + h]);
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+  const W = Math.max(w, h * 16 / 9), Hh = W * 9 / 16;
+  const vb = `${x0 - (W - w) / 2} ${y0 - (Hh - h) / 2} ${W} ${Hh}`;
+  const rects = r.rects.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--floor)" stroke="var(--wall)" stroke-width="${W / 90}"/>
+     <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#hatch)"/>`).join('');
+  const fx = (r.fixtures || []).map(f => f.t === 'rect' ? `<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="${Math.min(f.r, f.w / 2, f.h / 2)}" fill="${f.c}" stroke="rgba(0,0,0,.25)" stroke-width="${W / 400}"/>`
+    : f.t === 'circle' ? `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="${f.c}" stroke="rgba(0,0,0,.25)" stroke-width="${W / 400}"/>` : '').join('');
+  return `<svg viewBox="${vb}">${rects}${fx}</svg>`;
+}
+function renderPanel() {
+  const id = state.hover || state.selected;
+  const r = id && byId[id];
+  if (!r) return renderSummary();
+  const floor = FLOORS.find(f => f.id === r.floor);
+  const [, , w, h] = r.rects[0];
+  const art = r.art ? $('#art-' + r.art).innerHTML : miniPlan(r);
+  panel.innerHTML = `
+    <div class="art" aria-hidden="true">${art}</div>
+    <div class="body">
+      <div class="kicker">${floor.name} · ${isBuilt(r) ? 'Built' : 'Empty'}</div>
+      <h2>${esc(r.title || r.name)}</h2>
+      <div class="dims">${r.rects.length === 1 ? `${ft(w)} × ${ft(h)} · ` : ''}${fmt(area(r))} sq ft</div>
+      <p>${esc(r.desc || r.note || 'An empty room, not built yet.')}</p>
+      ${r.tags ? `<div class="tags">${r.tags.map(t => `<span>${t}</span>`).join('')}</div>` : ''}
+      ${isBuilt(r) ? `<a class="enter" href="${r.href}">Enter the ${esc(r.name.toLowerCase())} →</a>` : `<span class="soon">Not built yet</span>`}
+      ${state.selected ? `<button class="back" type="button">← All rooms</button>` : ''}
+    </div>`;
+  panel.querySelector('.back')?.addEventListener('click', () => select(null));
+}
+function renderSummary() {
+  const totals = {};
+  for (const f of FLOORS) {
+    const rooms = ROOMS.filter(r => r.floor === f.id);
+    totals[f.id] = rooms.filter(r => r.id !== 'garage').reduce((s, r) => s + area(r), 0);
+  }
+  const built = ROOMS.filter(isBuilt).length, empty = ROOMS.filter(r => named(r) && !isBuilt(r)).length;
+  const list = FLOORS.map(f => `<h3>${f.name}</h3><ul>${ROOMS.filter(r => r.floor === f.id && named(r))
+    .sort((a, b) => isBuilt(b) - isBuilt(a))
+    .map(r => isBuilt(r)
+      ? `<li><a class="built" href="${r.href}" data-id="${r.id}">${esc(r.name)} <small>Enter →</small></a></li>`
+      : `<li><button class="empty" type="button" data-id="${r.id}">${esc(r.name)} <small>${fmt(area(r))} sq ft</small></button></li>`).join('')}</ul>`).join('');
+  panel.innerHTML = `
+    <div class="body">
+      <div class="kicker">The house</div>
+      <h2>One story, finished basement</h2>
+      <div class="stats">
+        <div><b>${fmt(totals.main)}</b><span>sq ft main floor</span></div>
+        <div><b>${fmt(totals.basement)}</b><span>sq ft basement</span></div>
+        <div><b>${built}</b><span>rooms built</span></div>
+        <div><b>${empty}</b><span>rooms empty</span></div>
+      </div>
+      <div class="list">${list}</div>
+    </div>`;
+  for (const b of panel.querySelectorAll('[data-id]')) {
+    const id = b.dataset.id;
+    b.addEventListener('pointerenter', () => { if (byId[id].floor === state.floor) { state.hover = id; paintPlan(); dollhouse?.setHover(id); } });
+    b.addEventListener('pointerleave', () => { state.hover = null; paintPlan(); dollhouse?.setHover(null); });
+    if (b.tagName === 'BUTTON') b.addEventListener('click', () => { setFloor(byId[id].floor); state.hover = null; select(id); });
+  }
+}
+
+// ── floors and views ──────────────────────────────────────
+let dollhouse = null, loading = null;
+function syncHash() {
+  const h = new URLSearchParams();
+  if (state.floor !== 'main') h.set('floor', state.floor);
+  if (state.view !== 'plan') h.set('view', state.view);
+  history.replaceState(null, '', h.toString() ? '#' + h : location.pathname + location.search);
+}
+function setFloor(id) {
+  if (state.floor === id) return;
+  state.floor = id;
+  if (state.selected && byId[state.selected].floor !== id) state.selected = null;
+  state.hover = null;
+  for (const b of document.querySelectorAll('[data-floor]')) b.setAttribute('aria-pressed', b.dataset.floor === id);
+  drawPlan();
+  dollhouse?.setFloor(id);
+  dollhouse?.setSelected(state.selected);
+  renderPanel();
+  syncHash();
+}
+async function setView(v) {
+  state.view = v;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v);
+  stage.classList.toggle('is3d', v === '3d');
+  hint.textContent = v === '3d' ? (canHover ? 'Drag to turn · scroll to zoom · click a room' : 'Drag to turn · pinch to zoom · tap a room') : '';
+  syncHash();
+  if (v !== '3d') { dollhouse?.stop(); return; }
+  if (!dollhouse) {
+    loading ||= import('./dollhouse.js').then(({ createDollhouse }) => {
+      dollhouse = createDollhouse($('#three'), {
+        onHover: (id) => hoverRoom(id),
+        onSelect: (id, pointerType) => clickRoom(id, pointerType),
+        onEnter: (id) => { if (isBuilt(byId[id])) enter(id); },
+      });
+      dollhouse.setFloor(state.floor);
+      dollhouse.setSelected(state.selected);
+    }).catch((err) => {
+      console.error(err);
+      $('#three').innerHTML = '<div class="err3d">Could not load three.js – the 3D view needs an internet connection.</div>';
+    });
+    await loading;
+  }
+  if (state.view === '3d') dollhouse?.start();
+}
+for (const b of document.querySelectorAll('[data-floor]')) b.addEventListener('click', () => setFloor(b.dataset.floor));
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+addEventListener('hashchange', () => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  setFloor(h.get('floor') === 'basement' ? 'basement' : 'main');
+  const v = h.get('view') === '3d' ? '3d' : 'plan';
+  if (v !== state.view) setView(v);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.selected) select(null); });
+
+for (const b of document.querySelectorAll('[data-floor]')) b.setAttribute('aria-pressed', b.dataset.floor === state.floor);
+drawPlan();
+renderPanel();
+if (state.view === '3d') setView('3d');
+</script>
 </body>
 </html>

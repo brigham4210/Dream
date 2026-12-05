@@ -3,6 +3,11 @@
 Interactive 3D pieces that run in the browser, published with GitHub Pages at
 https://brigham4210.github.io/Dream/
 
+The front page is the house they belong to: a one-story home over a furnished basement, drawn as a floor plan you can flip to a 3D dollhouse (roof off, the main floor lifting away to show the basement). The built rooms are coloured and open their 3D piece when clicked; the hatched rooms (bedrooms, baths, an office, a laundry and mudroom, a family room, a game room and bar, storage) are still empty. The layout lives in `plan.js` (rooms, doors and windows in feet) and the dollhouse in `dollhouse.js`.
+
+- Main floor: the Garage, the Kitchen open to the Den, and the Closet between the primary bedroom and its bath.
+- Basement: the Music Room and the Workout Room.
+
 - **[Dream Garage](https://brigham4210.github.io/Dream/Garage/)**: a 3D showroom holding a 1977 Leyland Mini 1000 Mk IV, a 1966 Chevrolet C10 stepside and a 1986 Toyota AE86 Sprinter Trueno GT-APEX in the Initial D look: white over black with a black bonnet and black eight-spoke wheels. Drag to walk around, scroll to zoom, click doors, hoods, boots, tailgates and the hatch to open them, and the AE86's headlamps to pop them up.
 - **[My Closet](https://brigham4210.github.io/Dream/Closet/)**: a walk-in closet with 18 pieces of clothing hanging on three walls. Drag to look around, scroll to zoom, click a piece to take it down. The list lives in `Closet/clothes.js`, one line per piece.
 - **[My Music Room](https://brigham4210.github.io/Dream/Music/)**: a grand piano, an acoustic guitar, an electric guitar and an electric bass on the wall, a drum kit, a cajón, a singing studio, and two video cameras on tripods (one on the piano, one in the studio). Click the piano keys, the strings, the drums, the cymbals or the cajón to play them (the sound is made in the browser), the piano lid to lift it, the booth door to open it, the microphone to switch the recording light, and either camera to roll and see its shot on the monitor.
