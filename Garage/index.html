@@ -25,10 +25,11 @@
   #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 30px; text-align: center; color: #600; }
   @media (max-width: 640px) { #hint { display: none; } #head { left: 16px; top: 14px; } }
 </style>
-<!-- One line per car: each script adds its car to the garage, in this order. -->
-<script src="mini.car.js"></script>
-<script src="c10.car.js"></script>
-<script src="ae86.car.js"></script>
+<!-- One line per car: each script adds its car to the garage, in this order (shortest to longest). -->
+<script src="mini.car.js"></script>    <!-- 3.05 m -->
+<script src="ae86.car.js"></script>    <!-- 4.21 m -->
+<script src="db5.car.js"></script>     <!-- 4.57 m -->
+<script src="c10.car.js"></script>     <!-- 4.80 m -->
 <script src="showroom.js"></script>
 <script type="importmap">
 { "imports": {
@@ -39,7 +40,7 @@
 </head>
 <body>
 <div id="head"><b>My Dream Garage</b><span id="count"></span></div>
-<div id="hint">Drag to walk around · scroll to zoom<br>Click a door, bonnet or hood, boot, tailgate or hatch,<br>or the AE86's pop-up headlamps</div>
+<div id="hint">Drag to walk around · scroll to zoom<br>Click a door, bonnet or hood, boot, tailgate or hatch,<br>or a headlamp on the AE86 or the DB5</div>
 <div id="dock">
   <div id="card" hidden><span id="line"></span><a id="open">Full viewer →</a></div>
   <div id="tabs"></div>
