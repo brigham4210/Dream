@@ -37,6 +37,7 @@
 <script src="treadmill.js"></script>
 <script src="rack.js"></script>
 <script src="weights.js"></script>
+<script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -142,16 +143,19 @@ const reset = () => { const v = view(); camera.position.copy(v.cam); controls.ta
 const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); room.resize(); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
 addEventListener('resize', fit); fit(); reset(); btns[0].classList.add('on');
 
+// walking: stand in the room at a 5'8" person's eye height and walk it with the joysticks (Eye view), or go back to the view from above (High view)
+const walk = window.dreamWalk({ THREE, camera, controls, renderer, scene, tabs, bounds: { x0: -3.7, x1: 3.7, z0: -2.8, z1: 4.4 }, start: { x: 0, z: 3.7 }, hide: [$('dock')], hint: $('hint'), onStop: () => select(-1) });
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const real = clock.getDelta(), dt = Math.min(real, 0.05), ease = 1 - Math.pow(0.92, Math.min(real, 0.5) * 60);   // the camera glides at the same speed however slowly frames come
   for (const t of things) { if (t.tick) t.tick(dt);
     for (const k in t.parts) { const p = t.parts[k]; if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 4.5); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; p.set(p.v); } } }
-  if (goal) { controls.target.lerp(goal.target, ease); camera.position.lerp(goal.cam, ease); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
-  controls.update();
+  if (goal && !walk.on) { controls.target.lerp(goal.target, ease); camera.position.lerp(goal.cam, ease); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
+  if (walk.on) walk.tick(dt); else controls.update();
   renderer.render(scene, camera);
 });
-window.__gym = { things, camera, controls, renderer, scene, select, sound, THREE };
+window.__gym = { walk, things, camera, controls, renderer, scene, select, sound, THREE };
 </script>
 <script>
   addEventListener('error', e => { if (!document.querySelector('canvas')) document.getElementById('err').style.display = 'flex'; }, true);

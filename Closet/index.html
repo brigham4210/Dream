@@ -33,6 +33,7 @@
 <script src="clothes.js"></script>
 <script src="garments.js"></script>
 <script src="wardrobe.js"></script>
+<script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -155,15 +156,18 @@ const reset = () => { const v = view(); camera.position.copy(v.cam); controls.ta
 const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
 addEventListener('resize', fit); fit(); reset(); btns[0].classList.add('on');
 
+// walking: stand in the room at a 5'8" person's eye height and walk it with the joysticks (Eye view), or go back to the view from above (High view)
+const walk = window.dreamWalk({ THREE, camera, controls, renderer, scene, tabs, bounds: { x0: -1.75, x1: 1.75, z0: -1.35, z1: 3.4 }, start: { x: 0, z: 2.8 }, hide: [$('dock')], hint: $('hint'), onStop: () => { tab = -1; select(-1); } });
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   for (const p of pieces) if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 3.6); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; place(p); }
-  if (goal) { controls.target.lerp(goal.target, 0.08); camera.position.lerp(goal.cam, 0.08); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
-  controls.update();
+  if (goal && !walk.on) { controls.target.lerp(goal.target, 0.08); camera.position.lerp(goal.cam, 0.08); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
+  if (walk.on) walk.tick(dt); else controls.update();
   renderer.render(scene, camera);
 });
-window.__closet = { pieces, camera, controls, renderer, scene, select, THREE };
+window.__closet = { walk, pieces, camera, controls, renderer, scene, select, THREE };
 </script>
 <script>
   addEventListener('error', e => { if (!document.querySelector('canvas')) document.getElementById('err').style.display = 'flex'; }, true);
