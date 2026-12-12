@@ -1,16 +1,16 @@
-/* The den's light bake, one worker of several: a small ray tracer over every triangle in the room.
+/* A room's light bake, one worker of several: a small ray tracer over every triangle in the room.
    light.js sends the whole room once (world positions and normals per vertex, triangles, each triangle's colour), then asks
    each worker for a slice of the vertices:
    - 'direct': light arriving straight from the sky through the window and from the ceiling downlights, and the sun on its own
    - 'bounce': light arriving off every other surface, given how much light each vertex already receives
    Light is irradiance in three.js units (a directional light of intensity 1 square on gives 1). */
 let V, T, pos, nor, idx, alb, shell, tri, bmin, bmax, left, first, count;
-let sky, win, lamps, sun;
+let sky, wins, lamps, sun;
 
 onmessage = e => {
   const m = e.data;
   if (m.type === 'init') {
-    ({ pos, nor, idx, alb, shell, sky, win, lamps, sun } = m);
+    ({ pos, nor, idx, alb, shell, sky, wins, lamps, sun } = m);
     V = pos.length / 3; T = idx.length / 3; build();
     postMessage({ type: 'ready' });
   } else if (m.type === 'direct') postMessage({ type: 'direct', a: m.a, ...direct(m.a, m.b, m.samples) });
@@ -132,19 +132,25 @@ function skyLight(dy, out, k) {
 
 function direct(a, b, S) {
   const Ed = new Float32Array((b - a) * 3), Es = new Float32Array(b - a), acc = [0, 0, 0];
-  const g = Math.max(1, Math.round(Math.sqrt(S))), area = win.w * (win.y1 - win.y0);
+  const g = Math.max(1, Math.round(Math.sqrt(S)));
   for (let v = a; v < b; v++) {
     seed = v * 9781 + 7;
     const px = pos[3 * v], py = pos[3 * v + 1], pz = pos[3 * v + 2], nx = nor[3 * v], ny = nor[3 * v + 1], nz = nor[3 * v + 2];
     const ox = px + nx * EPS, oy = py + ny * EPS, oz = pz + nz * EPS;
     acc[0] = acc[1] = acc[2] = 0;
-    // sky through the window, a jittered grid of points over the glass
-    if (px < win.x) for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) {
-      const sx = win.x, sy = win.y0 + (win.y1 - win.y0) * (i + rnd()) / g, sz = win.z - win.w / 2 + win.w * (j + rnd()) / g;
-      let dx = sx - ox, dy = sy - oy, dz = sz - oz; const d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2); dx /= d; dy /= d; dz /= d;
-      const cp = nx * dx + ny * dy + nz * dz; if (cp <= 0) continue;
-      if (trace(ox, oy, oz, dx, dy, dz, d - 0.01, true, false)) continue;
-      skyLight(dy, acc, cp * dx * area / (Math.max(d2, 0.04) * g * g));
+    // sky through each window, a jittered grid of points over the glass (c: its middle, n: facing into the room, u and v: along its width and height)
+    for (const W of wins) {
+      const [cx, cy, cz] = W.c, [wx, wy, wz] = W.n, [ux, uy, uz] = W.u, [vx, vy, vz] = W.v;
+      if ((ox - cx) * wx + (oy - cy) * wy + (oz - cz) * wz <= 0) continue;
+      const area = W.w * W.h;
+      for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) {
+        const s = W.w * ((j + rnd()) / g - 0.5), t = W.h * ((i + rnd()) / g - 0.5);
+        let dx = cx + ux * s + vx * t - ox, dy = cy + uy * s + vy * t - oy, dz = cz + uz * s + vz * t - oz;
+        const d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2); dx /= d; dy /= d; dz /= d;
+        const cp = nx * dx + ny * dy + nz * dz, cw = -(wx * dx + wy * dy + wz * dz); if (cp <= 0 || cw <= 0) continue;
+        if (trace(ox, oy, oz, dx, dy, dz, d - 0.01, true, false)) continue;
+        skyLight(dy, acc, cp * cw * area / (Math.max(d2, 0.04) * g * g));
+      }
     }
     // the ceiling downlights, each a small disc shining down
     for (const L of lamps) for (let s = 0; s < 2; s++) {

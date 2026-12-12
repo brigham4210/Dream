@@ -31,6 +31,7 @@
 <script src="db5.car.js"></script>     <!-- 4.57 m -->
 <script src="c10.car.js"></script>     <!-- 4.80 m -->
 <script src="showroom.js"></script>
+<script src="../light.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -54,6 +55,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const CARS = window.DREAM_CARS || [];
 const SPACING = 3.9, ANGLE = -Math.PI / 2 - 15 * Math.PI / 180;   // parked side by side, noses out into the room, each turned 15° towards the left wall
@@ -95,6 +101,7 @@ window.buildShowroom({ THREE, Reflector, scene, renderer, cars: parked.map(p => 
 
 // camera: an overview of the whole row, or close on one car
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight || 1.6, 0.05, 120);
+const post = window.roomPost({ THREE, renderer, scene, camera, passes: { EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, OutputPass } });   // contact shadows, glow and the film look (../light.js)
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 1.2; controls.maxDistance = 40 + half * 4; controls.maxPolarAngle = Math.PI / 2 - 0.02;
 const overview = () => { const d = (8.2 + half * 1.7) * Math.max(1, 1.5 / camera.aspect); return { target: new THREE.Vector3(0.3, 0.8, 0), cam: new THREE.Vector3(0.3 + 0.42 * d, 0.26 * d + 0.6, 0.92 * d) }; };
@@ -142,7 +149,7 @@ canvas.addEventListener('pointerup', e => {
 canvas.addEventListener('pointermove', e => { if (e.buttons || performance.now() - lastHover < 90) return; lastHover = performance.now(); canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
 
 const reset = () => { const v = view(); camera.position.copy(v.cam); controls.target.copy(v.target); };
-const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
+const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); if (post) post.resize(pxRatio()); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
 addEventListener('resize', fit); fit(); reset();
 
 // walking: stand in the room at a 5'8" person's eye height and walk it with the joysticks (Eye view), or go back to the view from above (High view)
@@ -154,7 +161,7 @@ renderer.setAnimationLoop(() => {
   for (const { parts } of parked) for (const k in parts) { const p = parts[k]; if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 5); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; p.set(p.v); } }
   if (goal && !walk.on) { controls.target.lerp(goal.target, 0.1); camera.position.lerp(goal.cam, 0.1); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
   if (walk.on) walk.tick(dt); else controls.update();
-  renderer.render(scene, camera);
+  if (post) post.render(dt); else renderer.render(scene, camera);
 });
 window.__garage = { walk, parked, camera, controls, renderer, scene, select, THREE };
 </script>

@@ -1,15 +1,20 @@
-/* Baked light for the den, the way offline renderers do it: once the room is built, a ray tracer (bake-worker.js, one copy per
-   CPU core) works out how much light reaches every vertex of every surface: the sky and garden through the window, the
-   ceiling downlights, and the light that bounces off the floor, walls and furniture twice over. That replaces the flat fill
-   (the hemisphere light, the environment's diffuse light and the glow painted on the walls), so corners, shelves, the gap under
-   the sofa and the ceiling fall off softly and the room picks up the colours around it. The sun and the lamps stay real-time.
+/* Baked light for a room, the way offline renderers do it: once the room is built, a ray tracer (bake-worker.js, one copy per
+   CPU core) works out how much light reaches every vertex of every surface: the sky through any windows, the ceiling
+   downlights, and the light that bounces off the floor, walls and furniture twice over. That replaces the flat fill
+   (the hemisphere light, the environment's diffuse light and the glow painted on the walls), so corners, shelves, the gaps under
+   furniture and the ceiling fall off softly and the room picks up the colours around it. The sun and the lamps stay real-time.
 
-   bakeDenLight({ THREE, scene, room, sun, fill }) starts the bake and returns { tick }; call tick(dt) every frame.
-   It finds the window (the room's 'view' picture) and the downlights (the glowing discs on the ceiling) by itself. While it bakes
-   the room shows its old lighting, then fades over. Anything that moves away from where it was baked (a book pulled from the
-   shelf, the ottoman) slides back to ordinary lighting as it goes. Add ?bake=0 to the address to see the room without it
-   (and ?post=0 to turn off the soft contact shadows and glow added on screen, in index.html). */
-window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) {
+   bakeRoomLight({ THREE, scene, sun, name, fill, light }) starts the bake and returns { tick }; call tick(dt) every frame.
+   name keeps each room's bake apart in the browser's store; fill lists the soft lights the bake takes over (they fade out);
+   light overrides any of the LIGHT settings below. The room's walls, floor and ceiling are the meshes marked userData.shell;
+   its windows are the 'view' pictures, its downlights the glowing discs on the ceiling. While it bakes the room shows its old
+   lighting, then fades over. Anything that moves away from where it was baked (a book pulled from a shelf, a door) slides back
+   to ordinary lighting as it goes. Add ?bake=0 to the address to see a room without it.
+
+   roomPost({ THREE, renderer, scene, camera, passes }) adds soft contact shadows where things meet (GTAO), a faint glow round
+   the brightest light (bloom) and the film look on screen, and returns { render(dt), resize(pixelRatio) }, or null with ?post=0.
+   passes are the classes the page imports: { EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, OutputPass }. */
+window.bakeRoomLight = (src => function ({ THREE, scene, sun, name = 'room', fill = [], light = {} }) {
   const off = { tick() {} };
   if (/[?&]bake=0/.test(location.search) || typeof Worker === 'undefined') return off;
 
@@ -20,28 +25,29 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
     tint: 0.55,                                                                                              // how much of a surface's colour its bounced light carries
     scale: 1.55,                                                                                             // overall strength of the baked light
   };
+  for (const k in light) LIGHT[k] = typeof light[k] === 'object' && !Array.isArray(light[k]) ? { ...LIGHT[k], ...light[k] } : light[k];
   const uniforms = { bakeMix: { value: 0 }, bakeScale: { value: LIGHT.scale } };
 
   // the walls, floor and ceiling are single big rectangles: cut them into 10 cm squares so light can change across them
-  room.room.traverse(o => {
-    const p = o.isMesh && o.userData.shell && o.userData.shell !== 'view' && o.geometry.parameters;
-    if (p && p.width) o.geometry = new THREE.PlaneGeometry(p.width, p.height, Math.ceil(p.width / 0.1), Math.ceil(p.height / 0.1));
-  });
+  const shells = []; scene.traverse(o => { if (o.isMesh && o.userData.shell && o.userData.shell !== 'view') shells.push(o); });
+  for (const o of shells) { const p = o.geometry.parameters; if (o.geometry.type === 'PlaneGeometry' && p.width) o.geometry = new THREE.PlaneGeometry(p.width, p.height, Math.ceil(p.width / 0.1), Math.ceil(p.height / 0.1)); }
   scene.updateMatrixWorld(true);
 
-  // the window: the 'view' picture's rectangle, in world space
-  let win = null; const lamps = [];
+  // the windows: each 'view' picture's rectangle in world space; the downlights: glowing discs just under the ceiling
+  const wins = [], lamps = [], at = new THREE.Vector3(), sc = new THREE.Vector3(), q = new THREE.Quaternion();
+  let ceiling = -Infinity; for (const o of shells) if (o.userData.shell === 'ceiling') ceiling = Math.max(ceiling, at.setFromMatrixPosition(o.matrixWorld).y);
   scene.traverse(o => {
     if (!o.isMesh) return;
-    if (o.userData.shell === 'view') {
-      const p = o.geometry.parameters, c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-      win = { x: c.x - 0.004, z: c.z, w: p.width, y0: c.y - p.height / 2, y1: c.y + p.height / 2 };
+    if (o.userData.shell === 'view' && o.geometry.parameters.width) {
+      const p = o.geometry.parameters; o.matrixWorld.decompose(at, q, sc);
+      const n = new THREE.Vector3(0, 0, 1).applyQuaternion(q), u = new THREE.Vector3(1, 0, 0).applyQuaternion(q), v = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+      wins.push({ c: at.clone().addScaledVector(n, 0.004).toArray(), n: n.toArray(), u: u.toArray(), v: v.toArray(), w: p.width * sc.x, h: p.height * sc.y });
     } else if (o.geometry.type === 'CircleGeometry' && o.material.isMeshBasicMaterial) {
-      const c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-      if (c.y > 2.5) lamps.push({ x: c.x, y: c.y - 0.012, z: c.z, r: o.geometry.parameters.radius, ...LIGHT.downlight });
+      at.setFromMatrixPosition(o.matrixWorld);
+      if (Math.abs(at.y - ceiling) < 0.08) lamps.push({ x: at.x, y: at.y - 0.012, z: at.z, r: o.geometry.parameters.radius, ...LIGHT.downlight });
     }
   });
-  if (!win) return off;
+  if (!shells.length || (!wins.length && !lamps.length)) return off;
 
   // every mesh that blocks light; the ones with lit materials also get baked light
   const lin = new THREE.Color(), avgCanvas = document.createElement('canvas'); avgCanvas.width = avgCanvas.height = 4;
@@ -100,11 +106,12 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
   // a bake is kept in the browser (IndexedDB) and reused while the room and the light settings stay the same
   let h = 2166136261; const mix = x => { h = Math.imul(h ^ (x | 0), 16777619); };
   mix(V); mix(T); for (let i = 0; i < pos.length; i += 5) mix(pos[i] * 1e4); for (let i = 0; i < alb.length; i += 7) mix(alb[i] * 1e4);
-  for (const ch of JSON.stringify([LIGHT, win, lamps, sunDir.toArray(), sunE, 2])) mix(ch.charCodeAt(0));
-  const key = 'den-' + (h >>> 0).toString(36);
+  for (const ch of JSON.stringify([LIGHT, wins, lamps, sunDir.toArray(), sunE, 3])) mix(ch.charCodeAt(0));
+  const key = name + '-' + (h >>> 0).toString(36);
   const db = new Promise(res => { try { const r = indexedDB.open('dream-light', 1); r.onupgradeneeded = () => r.result.createObjectStore('bakes'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
   const load = () => db.then(d => d && new Promise(res => { const r = d.transaction('bakes').objectStore('bakes').get(key); r.onsuccess = () => res(r.result && r.result.length === V * 3 ? r.result : null); r.onerror = () => res(null); }));
-  const save = L => db.then(d => { if (!d) return; const s = d.transaction('bakes', 'readwrite').objectStore('bakes'); s.clear(); s.put(L, key); });
+  const save = L => db.then(d => { if (!d) return; const s = d.transaction('bakes', 'readwrite').objectStore('bakes');   // this room's older bakes go, other rooms' stay
+    s.openCursor(IDBKeyRange.bound(name + '-', name + '-\uffff')).onsuccess = e => { const c = e.target.result; if (c) { c.delete(); c.continue(); } else s.put(L, key); }; });
 
   // the workers: each builds its own copy of the ray tracer, then takes a slice of the vertices for each pass
   const trace = async () => {
@@ -112,7 +119,7 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
     const workers = Array.from({ length: W }, () => new Worker(url));
     const slices = Array.from({ length: W }, (_, i) => [Math.floor(V * i / W), Math.floor(V * (i + 1) / W)]);
     const ask = (w, msg, type) => new Promise(res => { const h = e => { if (e.data.type === type) { w.removeEventListener('message', h); res(e.data); } }; w.addEventListener('message', h); w.postMessage(msg); });
-    const init = { type: 'init', pos, nor, idx, alb, shell, sky: LIGHT.sky, win, lamps, sun: { dir: sunDir.toArray() } };
+    const init = { type: 'init', pos, nor, idx, alb, shell, sky: LIGHT.sky, wins, lamps, sun: { dir: sunDir.toArray() } };
     await Promise.all(workers.map(w => ask(w, init, 'ready')));
     const Ed = new Float32Array(V * 3), Es = new Float32Array(V);
     for (const r of await Promise.all(workers.map((w, i) => ask(w, { type: 'direct', a: slices[i][0], b: slices[i][1], samples: LIGHT.samples }, 'direct'))))
@@ -127,7 +134,7 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
     workers.forEach(w => w.terminate());
     const L = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) L[i] = Ed[i] + B[i];
     weld(L);
-    console.info(`den light baked: ${V} vertices, ${T} triangles, ${W} workers, ${Math.round(performance.now() - t0)} ms`);
+    console.info(`${name} light baked: ${V} vertices, ${T} triangles, ${W} workers, ${Math.round(performance.now() - t0)} ms`);
     save(L);
     return L;
   };
@@ -180,11 +187,14 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
             #endif
           }`);
     };
-    m.customProgramCacheKey = () => 'den-baked';
+    m.customProgramCacheKey = () => 'room-baked';
     m.needsUpdate = true;
   };
 
-  const shellMats = []; room.room.traverse(o => { if (o.isMesh && o.userData.shell && o.material.emissiveIntensity) shellMats.push([o.material, o.material.emissiveIntensity]); });
+  // patch every lit material now, before the first frame, with the baked light faded out: shaders compile once, at load,
+  // and the finished bake only adds its numbers to the meshes (compiling them all again then can stall a slow GPU for minutes)
+  scene.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });
+  const shellMats = [...new Set(shells.map(o => o.material))].filter(m => m.emissiveIntensity).map(m => [m, m.emissiveIntensity]);
   const fills = fill.map(l => [l, l.intensity]);
   let ready = false, frame = 0;
 
@@ -193,9 +203,7 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
       const a = new Float32Array(p.count * 4);
       for (let i = 0; i < p.count; i++) { const v = p.start + i; a[4 * i] = L[3 * v]; a[4 * i + 1] = L[3 * v + 1]; a[4 * i + 2] = L[3 * v + 2]; a[4 * i + 3] = 0; }
       p.attr = new THREE.BufferAttribute(a, 4); p.mesh.geometry.setAttribute('baked', p.attr);
-      (Array.isArray(p.mesh.material) ? p.mesh.material : [p.mesh.material]).forEach(patch);
     }
-    scene.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });
     ready = true;
   });
 
@@ -220,3 +228,19 @@ window.bakeDenLight = (src => function ({ THREE, scene, room, sun, fill = [] }) 
     },
   };
 })(document.currentScript ? document.currentScript.src : location.href);
+
+window.roomPost = function ({ THREE, renderer, scene, camera, passes }) {
+  if (/[?&]post=0/.test(location.search)) return null;
+  const { EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, OutputPass } = passes;
+  const c = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  c.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, 1, 1);
+  ao.updateGtaoMaterial({ radius: 0.28, distanceExponent: 2, thickness: 1.2, scale: 1, samples: 12 });
+  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  ao.blendIntensity = 0.7; c.addPass(ao);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.16, 0.55, 0.95);
+  Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });   // add light, not opacity: the page shows round the room
+  c.addPass(bloom);
+  c.addPass(new OutputPass());
+  return { composer: c, ao, render: dt => c.render(dt), resize(pr) { c.setPixelRatio(Math.min(pr, 2)); c.setSize(innerWidth, innerHeight); } };
+};

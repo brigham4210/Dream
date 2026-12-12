@@ -39,6 +39,7 @@
 <script src="cajon.js"></script>
 <script src="studio.js"></script>
 <script src="camera.js"></script>
+<script src="../light.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -60,6 +61,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const THINGS = window.DREAM_MUSIC || [];
 
@@ -75,7 +81,7 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = 0.6; }
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9388, 0.5));
+const sky = new THREE.HemisphereLight(0xffffff, 0x9a9388, 0.5); scene.add(sky);
 const sun = new THREE.DirectionalLight(0xfff6ea, 1.8);
 sun.position.set(3.5, 6, 6); sun.target.position.set(0, 0.8, -0.3); scene.add(sun.target);
 sun.castShadow = true;
@@ -96,8 +102,12 @@ const things = THINGS.map(entry => {
   return { entry, root, parts, tick, view: { target: at(entry.view.target), cam: at(entry.view.cam) } };
 });
 
+// baked light: once everything is in place, trace how light from the downlights spreads and bounces (../light.js)
+const baked = window.bakeRoomLight({ THREE, scene, sun, name: 'music', fill: [sky] });
+
 // camera: the whole room, or close on one thing
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight || 1.6, 0.05, 80);
+const post = window.roomPost({ THREE, renderer, scene, camera, passes: { EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, OutputPass } });   // contact shadows, glow and the film look (../light.js)
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 0.35; controls.maxDistance = 30; controls.maxPolarAngle = Math.PI / 2 - 0.02;
 const tall = () => Math.max(1, 1.25 / camera.aspect);
@@ -141,7 +151,7 @@ canvas.addEventListener('pointerup', e => {
 canvas.addEventListener('pointermove', e => { if (e.buttons || performance.now() - lastHover < 90) return; lastHover = performance.now(); canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
 
 const reset = () => { const v = view(); camera.position.copy(v.cam); controls.target.copy(v.target); };
-const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
+const fit = () => { camera.aspect = innerWidth / innerHeight || 1.6; camera.updateProjectionMatrix(); renderer.setPixelRatio(pxRatio()); renderer.setSize(innerWidth, innerHeight); if (post) post.resize(pxRatio()); if (!isFinite(camera.position.x + camera.position.y + camera.position.z)) reset(); };
 addEventListener('resize', fit); fit(); reset(); btns[0].classList.add('on');
 
 // walking: stand in the room at a 5'8" person's eye height and walk it with the joysticks (Eye view), or go back to the view from above (High view)
@@ -154,7 +164,8 @@ renderer.setAnimationLoop(() => {
     for (const k in t.parts) { const p = t.parts[k]; if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 4.5); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; p.set(p.v); } } }
   if (goal && !walk.on) { controls.target.lerp(goal.target, 0.08); camera.position.lerp(goal.cam, 0.08); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
   if (walk.on) walk.tick(dt); else controls.update();
-  renderer.render(scene, camera);
+  baked.tick(dt);
+  if (post) post.render(dt); else renderer.render(scene, camera);
 });
 window.__music = { walk, things, camera, controls, renderer, scene, select, sound, THREE };
 </script>
