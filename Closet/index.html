@@ -34,6 +34,7 @@
 <script src="garments.js"></script>
 <script src="wardrobe.js"></script>
 <script src="../light.js"></script>
+<script src="../real.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -106,6 +107,8 @@ function place(p) {
   p.root.position.lerpVectors(tmp, OUT, b); p.root.rotation.y = (p.yaw + p.fan) * (1 - b);
 }
 
+// the things that make it a real room: plaster and floorboards in relief, skirting, a door, sockets, a smoke alarm (../real.js)
+const dress = window.dressRoom({ THREE, scene, renderer });
 // baked light: once everything is in place, trace how light from the downlights spreads and bounces (../light.js)
 const baked = window.bakeRoomLight({ THREE, scene, sun, name: 'closet', fill: [sky] });
 
@@ -176,6 +179,7 @@ renderer.setAnimationLoop(() => {
   if (goal && !walk.on) { controls.target.lerp(goal.target, 0.08); camera.position.lerp(goal.cam, 0.08); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
   if (walk.on) walk.tick(dt); else controls.update();
   baked.tick(dt);
+  dress.tick(camera);
   if (post) post.render(dt); else renderer.render(scene, camera);
 });
 window.__closet = { walk, pieces, camera, controls, renderer, scene, select, THREE };

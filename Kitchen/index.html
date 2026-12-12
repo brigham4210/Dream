@@ -45,6 +45,7 @@
 <script src="plancha.js"></script>
 <script src="clock.js"></script>
 <script src="../light.js"></script>
+<script src="../real.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -107,6 +108,8 @@ const things = THINGS.map(entry => {
   return { entry, root, parts, tick, view: { target: at(entry.view.target), cam: at(entry.view.cam) } };
 });
 
+// the things that make it a real room: plaster and floorboards in relief, skirting, a door, sockets, a smoke alarm (../real.js)
+const dress = window.dressRoom({ THREE, scene, renderer });
 // baked light: once everything is in place, trace how light from the window over the sink and the downlights spreads and bounces (../light.js)
 const baked = window.bakeRoomLight({ THREE, scene, sun, name: 'kitchen', fill: [sky] });
 
@@ -170,6 +173,7 @@ renderer.setAnimationLoop(() => {
   if (goal && !walk.on) { controls.target.lerp(goal.target, ease); camera.position.lerp(goal.cam, ease); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
   if (walk.on) walk.tick(dt); else controls.update();
   baked.tick(dt);
+  dress.tick(camera);
   if (post) post.render(dt); else renderer.render(scene, camera);
 });
 window.__kitchen = { walk, things, camera, controls, renderer, scene, select, sound, THREE };

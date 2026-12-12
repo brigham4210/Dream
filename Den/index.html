@@ -45,6 +45,7 @@
 <script src="turntable.js"></script>
 <script src="chair.js"></script>
 <script src="../light.js"></script>
+<script src="../real.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -111,6 +112,8 @@ const things = THINGS.map(entry => {
 
 // baked light: once everything is in place, trace how light from the window and the downlights spreads and bounces (../light.js)
 const daylight = []; room.room.traverse(o => { if (o.isSpotLight) daylight.push(o); });
+// the things that make it a real room: plaster and floorboards in relief, skirting, a door, sockets, a smoke alarm (../real.js)
+const dress = window.dressRoom({ THREE, scene, renderer });
 const baked = window.bakeRoomLight({ THREE, scene, sun, name: 'den', fill: [sky, ...daylight] });
 
 // camera: the whole room, or close on one thing
@@ -170,6 +173,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const real = clock.getDelta(), dt = Math.min(real, 0.05), ease = 1 - Math.pow(0.92, Math.min(real, 0.5) * 60);   // the camera glides at the same speed however slowly frames come
   baked.tick(dt);
+  dress.tick(camera);
   for (const t of things) { if (t.tick) t.tick(dt);
     for (const k in t.parts) { const p = t.parts[k]; if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 4.5); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; p.set(p.v); } } }
   if (goal && !walk.on) { controls.target.lerp(goal.target, ease); camera.position.lerp(goal.cam, ease); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
