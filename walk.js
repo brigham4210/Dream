@@ -110,7 +110,7 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
     gather(); fall = 0;
     camera.fov = FOV; camera.updateProjectionMatrix();
     hide.forEach(el => el && (el.style.visibility = 'hidden'));
-    if (hint) hint.innerHTML = 'Left stick or W A S D to walk<br>Right stick, drag or ← → to look<br>V or Esc for the high view';
+    if (hint) hint.innerHTML = 'Left stick or W A S D to walk<br>Right stick, drag or the arrow keys to look<br>V or Esc for the high view';
     document.body.classList.add('walking'); mark();
   }
   function stopWalking() {
@@ -152,11 +152,12 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
 
   w.tick = dt => {
     const key = k => keys.has(k) ? 1 : 0;
-    let fwd = -walkStick.y + key('w') + key('arrowup') - key('s') - key('arrowdown');
+    let fwd = -walkStick.y + key('w') - key('s');
     let side = walkStick.x + key('d') - key('a');
     const turn = lookStick.x + key('arrowright') + key('e') - key('arrowleft') - key('q');
     yaw -= turn * Math.abs(turn) * TURN * dt;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch + lookStick.y * Math.abs(lookStick.y) * TURN * 0.7 * dt));
+    const tilt = lookStick.y * Math.abs(lookStick.y) + key('arrowdown') - key('arrowup');      // keyboard: W A S D walk, the arrows look
+    pitch = Math.max(-1.2, Math.min(1.2, pitch + tilt * TURN * 0.7 * dt));
     const mag = Math.hypot(fwd, side); if (mag > 1) { fwd /= mag; side /= mag; }
     const p = camera.position;
     if (mag > 0.02) {
