@@ -85,7 +85,7 @@ const WX0 = 1.4, WX1 = 2.8, WY0 = 1.44, WY1 = 2.36;
 const view = tex(512, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9cc7ee'); gr.addColorStop(0.6, '#e4f1f8'); gr.addColorStop(0.72, '#f3f1dc'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { const x = rnd() * w, y = h * (0.7 + rnd() * 0.32), r = 40 + rnd() * 70, gg = c.createRadialGradient(x, y, 0, x, y, r); const l = 38 + rnd() * 22;
     gg.addColorStop(0, `hsla(${95 + rnd() * 30}, 40%, ${l}%, .95)`); gg.addColorStop(1, `hsla(105, 40%, ${l}%, 0)`); c.fillStyle = gg; c.fillRect(x - r, y - r, 2 * r, 2 * r); } });
-mk(new THREE.PlaneGeometry(WX1 - WX0, WY1 - WY0), new THREE.MeshBasicMaterial({ map: view, color: new THREE.Color(1.25, 1.25, 1.25) }), g, (WX0 + WX1) / 2, (WY0 + WY1) / 2, 0.012);
+mk(new THREE.PlaneGeometry(WX1 - WX0, WY1 - WY0), new THREE.MeshBasicMaterial({ map: view, color: new THREE.Color(1.25, 1.25, 1.25) }), g, (WX0 + WX1) / 2, (WY0 + WY1) / 2, 0.012).userData.shell = 'view';   // the house swaps this picture for a real window
 for (const x of [WX0, (WX0 + WX1) / 2 - 0.02, WX1 - 0.04]) box(x, x + 0.04, WY0, WY1, 0, 0.05, M.black);
 for (const y of [WY0, WY0 + (WY1 - WY0) * 0.68, WY1 - 0.04]) box(WX0, WX1, y, y + 0.04, 0, 0.05, M.black);
 g.add(slab(WX0 - 0.05, WX1 + 0.05, 0, 0.14, WY0 - 0.03, WY0, M.marble));

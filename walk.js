@@ -58,7 +58,7 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
   function gather() {
     all = []; floors = []; scene.updateMatrixWorld(true);
     scene.traverse(m => {
-      if (!m.isMesh || !m.visible) return;
+      if (!m.isMesh || !m.visible || m.userData.noCollide) return;
       if (m.userData.floor) { floors.push(m); return; }
       box.setFromObject(m); if (!box.isEmpty()) all.push({ m, box: box.clone() });
     });

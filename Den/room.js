@@ -45,7 +45,7 @@ window.buildDenRoom = function ({ THREE, scene, renderer, kit }) {
       g.fillStyle = `hsl(${88 + rnd() * 20}, 25%, ${30 + rnd() * 10}%)`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   });
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: view, color: new THREE.Color(1.15, 1.15, 1.12) }));
-  pane.position.set(HX - 0.002, (Y0 + Y1) / 2, WZ); pane.rotation.y = -Math.PI / 2; room.add(pane);
+  pane.position.set(HX - 0.002, (Y0 + Y1) / 2, WZ); pane.rotation.y = -Math.PI / 2; pane.userData.shell = 'view'; room.add(pane);   // the house swaps this picture for a real window
   { const w = new THREE.Group(); w.position.set(HX, 0, WZ); w.rotation.y = -Math.PI / 2; room.add(w); const { box } = tools(w), D = 0.16;
     box(-WW / 2 - 0.02, WW / 2 + 0.02, Y0 - 0.03, Y0, 0, D + 0.03, M.oak);                       // oak sill
     box(-WW / 2 - 0.02, WW / 2 + 0.02, Y1, Y1 + 0.01, 0, D, M.plaster);

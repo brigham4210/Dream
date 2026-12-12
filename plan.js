@@ -116,7 +116,7 @@ export const DOORS = {
     { x: 22, y: 11, len: 3, o: 'v', into: -1 },
     { x: 14.5, y: 17, len: 3, o: 'h', into: 1 },
     { x: 22, y: 18.5, len: 3, o: 'v', into: -1 },
-    { x: 10, y: 18.5, len: 3, o: 'v', into: -1 },
+    { x: 10, y: 18.5, len: 3, o: 'v', into: -1, hinge: 'end' },
     { x: 22, y: 40, len: 3, o: 'v', into: -1 },
     { x: 10, y: 36, len: 2.8, o: 'v', into: -1 },
     { x: 10, y: 45, len: 2.6, o: 'v', into: -1 },
@@ -145,11 +145,13 @@ export const DOORS = {
   ],
 };
 
-// room: true where the built room draws its own window (the den's garden view); the walk-through house cuts the others as real glass.
+// sill and head: window heights in feet where they differ from the usual 3 ft to 6 ft 11 in.
+// room: true where the built room has its own frame around the glass (the den's big window, the kitchen's window over the sink).
 export const WINDOWS = {
   main: [
     { x: 6, y: 0, len: 10, o: 'h' }, { x: 0, y: 4, len: 8, o: 'v' }, { x: 0, y: 23, len: 4, o: 'v' },
-    { x: 38, y: 0, len: 8, o: 'h', room: true }, { x: 56, y: 0, len: 8, o: 'h' },
+    { x: 38, y: 0, len: 8.2, o: 'h', sill: 1.05, head: 8.27, room: true }, { x: 56, y: 0, len: 8, o: 'h' },
+    { x: 88, y: 16.6, len: 4.6, o: 'v', sill: 4.72, head: 7.74, room: true },
     { x: 12, y: 50, len: 7, o: 'h' }, { x: 44, y: 50, len: 6, o: 'h' }, { x: 88, y: 37, len: 8, o: 'v' },
     { x: 34, y: 50, len: 4, o: 'h' },
   ],
