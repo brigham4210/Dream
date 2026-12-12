@@ -21,11 +21,11 @@ window.buildKitchenRoom = function ({ THREE, scene, renderer }) {
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(2 * HX / 1.6, RH / 1.6);
   const tileMat = std(0xffffff, 0.16, 0, { map: tiles, emissive: 0xffffff, emissiveMap: tiles, emissiveIntensity: 0.1 });
   const skirt = std(0xf4f2ee, 0.6);
-  const wall = (w, x, z, ry, mat = wallMat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), mat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; room.add(m);
+  const wall = (w, x, z, ry, mat = wallMat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), mat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; m.userData.shell = 'wall'; room.add(m);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.1), skirt); s.position.set(0, -RH / 2 + 0.05, 0.004); m.add(s);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.035), glow(2.1, 2.1, 2)); c.position.set(0, RH / 2 - 0.02, 0.004); m.add(c); };
   wall(2 * HX, 0, ZB, 0, tileMat); wall(2 * HX, 0, ZF, Math.PI); wall(DZ, -HX, ZC, Math.PI / 2); wall(DZ, HX, ZC, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf4f4f2, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.45 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, ZC); room.add(ceil);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf4f4f2, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.45 })); ceil.rotation.x = Math.PI / 2; ceil.userData.shell = 'ceiling'; ceil.position.set(0, RH, ZC); room.add(ceil);
   for (const z of [-1.3, 0.8, 2.8]) for (const x of [-2.4, -0.8, 0.8, 2.4]) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), glow(3.2, 3.1, 2.9)); p.rotation.x = Math.PI / 2; p.position.set(x, RH - 0.01, z); room.add(p); }
 
   const floorTex = tex(1024, 1024, (g, w, h) => {
@@ -37,7 +37,7 @@ window.buildKitchenRoom = function ({ THREE, scene, renderer }) {
       g.fillStyle = 'rgba(50,30,12,.3)'; for (const ox of [-w, 0]) g.fillRect(x + ox, r * rh, 2, rh); }
       g.fillStyle = 'rgba(50,30,12,.26)'; g.fillRect(0, r * rh, w, 2); } });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(2 * HX / 2.4, DZ / 1.1);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.36, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.36, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.userData.shell = 'floor'; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
 
   // a striped wool runner in front of the range
   const wool = tex(512, 128, (g, w, h) => { g.fillStyle = '#c9bfae'; g.fillRect(0, 0, w, h);

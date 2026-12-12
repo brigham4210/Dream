@@ -15,10 +15,14 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
                     background: #1c1d1f; opacity: .82; box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
     .walk-stick b { position: absolute; left: 0; right: 0; top: -22px; text-align: center; font: 600 10.5px "Helvetica Neue", Arial, sans-serif;
                     letter-spacing: .14em; text-transform: uppercase; color: #1c1d1f; opacity: .55; pointer-events: none; }
-    #walk-exit { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); display: none; z-index: 5; font: 600 12.5px "Helvetica Neue", Arial, sans-serif;
-                 padding: 9px 18px; border-radius: 999px; border: 0; background: #1c1d1f; color: #fff; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
-    body.walking .walk-stick, body.walking #walk-exit { display: block; }
-    @media (max-width: 420px) { .walk-stick { width: 108px; height: 108px; bottom: 76px; } #walk-exit { bottom: 22px; } }`;
+    #walk-view { position: fixed; right: 20px; top: 16px; z-index: 6; display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.78);
+                 backdrop-filter: blur(14px); box-shadow: 0 6px 24px rgba(0,0,0,.14); font: 600 12px "Helvetica Neue", Arial, sans-serif; }
+    #walk-view button { font: inherit; padding: 7px 13px; border-radius: 999px; border: 0; background: transparent; color: #1c1d1f; cursor: pointer; white-space: nowrap; }
+    #walk-view button:hover { background: rgba(0,0,0,.07); }
+    #walk-view button.on { background: #1c1d1f; color: #fff; }
+    body.walking .walk-stick { display: block; }
+    #hint { top: 64px !important; }
+    @media (max-width: 420px) { .walk-stick { width: 108px; height: 108px; bottom: 30px; } #walk-view { right: 12px; top: 12px; } }`;
   document.head.appendChild(css);
 
   // a joystick: x and y run from -1 to 1 while it is held, and spring back to 0 when it is let go
@@ -40,20 +44,34 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
   }
   const walkStick = stick('l', 'Walk'), lookStick = stick('r', 'Look');
 
-  const exit = document.createElement('button'); exit.id = 'walk-exit'; exit.textContent = 'High view'; exit.title = 'Back to the view from above (V)'; document.body.appendChild(exit);
-  const btn = document.createElement('button'); btn.textContent = 'Eye view'; btn.title = 'Stand in the room at eye level and walk around it (V)'; tabs.appendChild(btn);
+  // the switch, top right: High view (the room from above) or Eye view (standing in it)
+  const sw = document.createElement('div'); sw.id = 'walk-view'; document.body.appendChild(sw);
+  const high = document.createElement('button'), eye = document.createElement('button');
+  high.textContent = 'High view'; high.title = 'The room from above (V)'; eye.textContent = 'Eye view'; eye.title = 'Stand in the room at eye level and walk around it (V)';
+  sw.append(high, eye); high.classList.add('on');
+  const mark = () => { high.classList.toggle('on', !w.on); eye.classList.toggle('on', w.on); };
 
-  // what can stop you: everything that reaches between your ankles and the top of your head, glass included, looked up once when you start walking
-  const ray = new THREE.Raycaster(), box = new THREE.Box3(), o = new THREE.Vector3(), d = new THREE.Vector3();
-  let solid = [];
+  // what can stop you: everything you could bump into, glass included, looked up when you start walking. Floors and stair treads
+  // (userData.floor) are what you stand on instead. Only the things near you are tested, and that short list is refreshed as you move.
+  const ray = new THREE.Raycaster(), box = new THREE.Box3(), o = new THREE.Vector3(), d = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  let all = [], solid = [], floors = [], near = { x: 1e9, z: 1e9, y: 1e9 };
   function gather() {
-    solid = []; scene.updateMatrixWorld(true);
+    all = []; floors = []; scene.updateMatrixWorld(true);
     scene.traverse(m => {
       if (!m.isMesh || !m.visible) return;
-      for (let p = m.parent; p; p = p.parent) if (!p.visible) return;
-      box.setFromObject(m); if (box.isEmpty() || box.min.y > HEIGHT + 0.05 || box.max.y < 0.12) return;
-      solid.push(m);
+      if (m.userData.floor) { floors.push(m); return; }
+      box.setFromObject(m); if (!box.isEmpty()) all.push({ m, box: box.clone() });
     });
+    near = { x: 1e9, z: 1e9, y: 1e9 }; nearby();
+  }
+  function nearby() {
+    const p = camera.position;
+    if (Math.hypot(p.x - near.x, p.z - near.z) < 0.8 && Math.abs(feet - near.y) < 0.15) return;
+    near = { x: p.x, z: p.z, y: feet }; const r = 2.2;
+    solid = all.filter(({ m, box: b }) => {
+      for (let q = m; q; q = q.parent) if (!q.visible) return false;
+      return b.max.y > feet + 0.12 && b.min.y < feet + HEIGHT + 0.05 && b.max.x > p.x - r && b.min.x < p.x + r && b.max.z > p.z - r && b.min.z < p.z + r;
+    }).map(e => e.m);
   }
   // your body is swept forward as a column 2 × RADIUS wide, checked from the knees to above the eyes,
   // so neither your head nor a shoulder can go into a cabinet, a shelf or a car and look out the other side
@@ -64,41 +82,50 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
     d.set(dx / len, 0, dz / len); ray.near = 0;
     for (const s of SIDES) {
       ray.far = (s ? RADIUS * 0.5 : RADIUS) + len;            // the edges of the column are rounded off, like a body
-      for (const h of HEIGHTS) { o.set(x - d.z * s, h, z + d.x * s); ray.set(o, d); if (ray.intersectObjects(solid, false).length) return true; }
+      for (const h of HEIGHTS) { o.set(x - d.z * s, feet + h, z + d.x * s); ray.set(o, d); if (ray.intersectObjects(solid, false).length) return true; }
     }
     return false;
   }
+  // what is under your feet: the highest floor or tread no more than a step above them (a room page with no floors is all at 0)
+  const STEP = 0.42;
+  function groundAt(x, z) {
+    if (!floors.length) return 0;
+    o.set(x, feet + STEP, z); ray.set(o, down); ray.near = 0; ray.far = 40;
+    const h = ray.intersectObjects(floors, false)[0];
+    return h ? h.point.y : null;
+  }
 
   const keys = new Set();
-  let yaw = 0, pitch = 0, saved = null, drag = null, spot = null;   // spot: where you stood last time, so eye view picks up where you left off
+  let yaw = 0, pitch = 0, saved = null, drag = null, spot = null, feet = start.y || 0, fall = 0;   // spot: where you stood last time, so eye view picks up where you left off
   const w = { on: false };
 
   function startWalking() {
     if (w.on) return;
-    w.on = true; gather();
+    w.on = true;
     saved = { fov: camera.fov, hint: hint && hint.innerHTML };
     controls.enabled = false;
     camera.rotation.order = 'YXZ';
-    if (spot) { camera.position.set(spot.x, EYE, spot.z); yaw = spot.yaw; pitch = spot.pitch; }
-    else { camera.position.set(start.x, EYE, start.z); yaw = start.yaw || 0; pitch = -0.08; }
+    if (spot) { feet = spot.y; camera.position.set(spot.x, feet + EYE, spot.z); yaw = spot.yaw; pitch = spot.pitch; }
+    else { feet = start.y || 0; camera.position.set(start.x, feet + EYE, start.z); yaw = start.yaw || 0; pitch = -0.08; }
+    gather(); fall = 0;
     camera.fov = FOV; camera.updateProjectionMatrix();
     hide.forEach(el => el && (el.style.visibility = 'hidden'));
     if (hint) hint.innerHTML = 'Left stick or W A S D to walk<br>Right stick, drag or ← → to look<br>V or Esc for the high view';
-    document.body.classList.add('walking');
+    document.body.classList.add('walking'); mark();
   }
   function stopWalking() {
     if (!w.on) return;
-    w.on = false; keys.clear(); spot = { x: camera.position.x, z: camera.position.z, yaw, pitch };
+    w.on = false; keys.clear(); spot = { x: camera.position.x, y: feet, z: camera.position.z, yaw, pitch };
     camera.rotation.order = 'XYZ';
     camera.fov = saved.fov; camera.updateProjectionMatrix();
-    controls.target.set(camera.position.x - Math.sin(yaw) * 1.5, 1, camera.position.z - Math.cos(yaw) * 1.5);
+    controls.target.set(camera.position.x - Math.sin(yaw) * 1.5, feet + 1, camera.position.z - Math.cos(yaw) * 1.5);
     controls.enabled = true;
     hide.forEach(el => el && (el.style.visibility = ''));
     if (hint) hint.innerHTML = saved.hint;
-    document.body.classList.remove('walking');
+    document.body.classList.remove('walking'); mark();
     if (onStop) onStop();
   }
-  btn.onclick = startWalking; exit.onclick = stopWalking;
+  eye.onclick = startWalking; high.onclick = stopWalking;
 
   // keys: caught before the page's own arrow-key tab switching while walking
   const KEYS = { w: 1, a: 1, s: 1, d: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1, q: 1, e: 1 };
@@ -118,7 +145,8 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
   addEventListener('pointermove', e => {
     if (!w.on || !drag) return;
     const k = 2.4 / Math.max(innerHeight, 1);
-    yaw += (e.clientX - drag.x) * k; pitch -= (e.clientY - drag.y) * k;   // like the room view: you grab the room and pull it round drag = { x: e.clientX, y: e.clientY };
+    yaw += (e.clientX - drag.x) * k; pitch -= (e.clientY - drag.y) * k;   // like the room view: you grab the room and pull it round
+    drag = { x: e.clientX, y: e.clientY };
   });
   addEventListener('pointerup', () => { drag = null; });
 
@@ -128,20 +156,34 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
     let side = walkStick.x + key('d') - key('a');
     const turn = lookStick.x + key('arrowright') + key('e') - key('arrowleft') - key('q');
     yaw -= turn * Math.abs(turn) * TURN * dt;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch - lookStick.y * Math.abs(lookStick.y) * TURN * 0.7 * dt));
+    pitch = Math.max(-1.2, Math.min(1.2, pitch + lookStick.y * Math.abs(lookStick.y) * TURN * 0.7 * dt));
     const mag = Math.hypot(fwd, side); if (mag > 1) { fwd /= mag; side /= mag; }
+    const p = camera.position;
     if (mag > 0.02) {
+      nearby();
       const sn = Math.sin(yaw), cs = Math.cos(yaw), step = SPEED * dt;
-      const dx = (-sn * fwd + cs * side) * step, dz = (-cs * fwd - sn * side) * step, p = camera.position;
-      if (!blocked(p.x, p.z, dx, dz)) { p.x += dx; p.z += dz; }               // straight on,
-      else if (!blocked(p.x, p.z, dx, 0)) p.x += dx;                          // or slide along whatever is in the way
-      else if (!blocked(p.x, p.z, 0, dz)) p.z += dz;
-      p.x = Math.max(bounds.x0 + RADIUS, Math.min(bounds.x1 - RADIUS, p.x));
-      p.z = Math.max(bounds.z0 + RADIUS, Math.min(bounds.z1 - RADIUS, p.z));
+      const dx = (-sn * fwd + cs * side) * step, dz = (-cs * fwd - sn * side) * step;
+      const ok = (ax, az) => !blocked(p.x, p.z, ax, az) && groundAt(p.x + ax, p.z + az) !== null;
+      if (ok(dx, dz)) { p.x += dx; p.z += dz; }                                // straight on,
+      else if (ok(dx, 0)) p.x += dx;                                           // or slide along whatever is in the way
+      else if (ok(0, dz)) p.z += dz;
+      if (bounds) {
+        p.x = Math.max(bounds.x0 + RADIUS, Math.min(bounds.x1 - RADIUS, p.x));
+        p.z = Math.max(bounds.z0 + RADIUS, Math.min(bounds.z1 - RADIUS, p.z));
+      }
     }
-    camera.position.y = EYE;
+    // up a step, gently down one, or a fall if the floor drops away
+    const g = groundAt(p.x, p.z);
+    if (g !== null) {
+      if (g > feet) { feet += (g - feet) * Math.min(1, dt * 14); fall = 0; if (g - feet < 0.003) feet = g; }
+      else if (feet - g < 0.25) { feet += (g - feet) * Math.min(1, dt * 14); fall = 0; if (feet - g < 0.003) feet = g; }
+      else { fall += 9.8 * dt; feet = Math.max(g, feet - fall * dt); if (feet === g) fall = 0; }
+    }
+    p.y = feet + EYE;
     camera.rotation.set(-pitch, yaw, 0);
   };
+  w.feet = () => feet;
+  w.face = (y, p = pitch) => { yaw = y; pitch = p; };   // turn to a heading (radians, 0 looks towards -z)
   w.start = startWalking; w.stop = stopWalking;
   return w;
 };

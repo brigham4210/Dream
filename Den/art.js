@@ -14,4 +14,4 @@ window.DEN_ART = [
   ['1889-fifteen-sunflowers-tokyo.jpg', 'Sunflowers', 'Arles, 1889', 'Sompo Museum of Art, Tokyo'],
   ['1889-twelve-sunflowers-philadelphia.jpg', 'Sunflowers', 'Arles, 1889', 'Philadelphia Museum of Art'],
   ['1889-fifteen-sunflowers-amsterdam.jpg', 'Sunflowers', 'Arles, 1889', 'Van Gogh Museum, Amsterdam'],
-].map(([file, title, made, where]) => ({ src: 'art/' + file, title, made, where }));
+].map(([file, title, made, where]) => ({ src: (window.DEN_DIR || '') + 'art/' + file, title, made, where }));

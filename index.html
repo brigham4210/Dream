@@ -23,6 +23,7 @@
   .lede { color: var(--muted); font-size: 17px; line-height: 1.55; max-width: 40em; margin: 0 0 32px; }
 
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .walkin { color: inherit; font-weight: 600; }
   .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
   .seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 7px 15px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
@@ -128,7 +129,7 @@
   </header>
 
   <h1>A dream house, built a room at a time.</h1>
-  <p class="lede">A one-story home over a furnished basement. The coloured rooms are built: click one to walk into it in 3D. The hatched rooms are still empty.</p>
+  <p class="lede">A one-story home over a furnished basement. The coloured rooms are built: click one to walk into it in 3D. The hatched rooms are still empty. Or <a class="walkin" href="House/">walk through the whole house</a>, front door to basement, at eye level.</p>
 
   <div class="bar">
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -140,6 +141,7 @@
         <button type="button" data-view="plan" aria-pressed="true">Plan</button>
         <button type="button" data-view="3d" aria-pressed="false">3D</button>
       </div>
+      <div class="seg"><a href="House/" style="font-size:13px;font-weight:600;color:var(--fg);text-decoration:none;padding:7px 15px">Walk the house →</a></div>
     </div>
     <div class="legend"><span><i class="b"></i>Built</span><span><i class="e"></i>Empty</span></div>
   </div>

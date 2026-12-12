@@ -20,11 +20,11 @@ window.buildCloset = function ({ THREE, scene, renderer }) {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.1, '#ece9e3'); gr.addColorStop(0.7, '#dedad3'); gr.addColorStop(1, '#bcb8b0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) });
   wallMat.emissiveMap = wallMat.map;
   const skirt = std(0xf4f2ee, 0.6);
-  const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallMat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; room.add(m);
+  const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallMat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; m.userData.shell = 'wall'; room.add(m);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.1), skirt); s.position.set(0, -RH / 2 + 0.05, 0.004); m.add(s);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.035), glow(2.2, 2.2, 2.1)); c.position.set(0, RH / 2 - 0.02, 0.004); m.add(c); };
   wall(2 * HX, 0, ZB, 0); wall(2 * HX, 0, ZF, Math.PI); wall(DZ, -HX, ZC, Math.PI / 2); wall(DZ, HX, ZC, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf4f4f2, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.5 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, ZC); room.add(ceil);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf4f4f2, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.5 })); ceil.rotation.x = Math.PI / 2; ceil.userData.shell = 'ceiling'; ceil.position.set(0, RH, ZC); room.add(ceil);
   for (const z of [-0.2, 1.2]) for (const x of [-0.45, 0.45]) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), glow(3.2, 3.1, 2.9)); p.rotation.x = Math.PI / 2; p.position.set(x, RH - 0.01, z); room.add(p); }
 
   const floorTex = tex(1024, 1024, (g, w, h) => {
@@ -36,7 +36,7 @@ window.buildCloset = function ({ THREE, scene, renderer }) {
       g.fillStyle = 'rgba(40,25,10,.35)'; for (const ox of [-w, 0]) g.fillRect(x + ox, r * rh, 2, rh); }
       g.fillStyle = 'rgba(40,25,10,.3)'; g.fillRect(0, r * rh, w, 2); } });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(DZ / 2.4, 2 * HX / 1.1); floorTex.rotation = Math.PI / 2;   // boards run in from the doorway
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.48, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.48, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.userData.shell = 'floor'; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
   const wool = (base, n) => tex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,55,40' : '255,255,255'},${0.05 + rnd() * 0.1})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 2.5, 0, 7); g.fill(); } });
   const soft = (map, rx, ry) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(rx, ry); return new THREE.MeshPhysicalMaterial({ map, roughness: 1, sheen: 1, sheenRoughness: 0.5, sheenColor: 0xffffff }); };

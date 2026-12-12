@@ -16,10 +16,10 @@ window.buildDenRoom = function ({ THREE, scene, renderer, kit }) {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fbf8f2'); gr.addColorStop(0.15, '#efe9df'); gr.addColorStop(0.75, '#e2dacd'); gr.addColorStop(1, '#c9bfb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) });
   wallMat.emissiveMap = wallMat.map;
   const skirt = std(0xf3eee6, 0.6);
-  const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallMat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; room.add(m);
+  const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallMat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; m.userData.shell = 'wall'; room.add(m);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.09), skirt); s.position.set(0, -RH / 2 + 0.045, 0.004); m.add(s); return m; };
   wall(2 * HX, 0, ZB, 0); wall(2 * HX, 0, ZF, Math.PI); wall(DZ, -HX, ZC, Math.PI / 2); wall(DZ, HX, ZC, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf6f3ee, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.4 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, ZC); room.add(ceil);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xf6f3ee, 1, 0, { emissive: 0xffffff, emissiveIntensity: 0.4 })); ceil.rotation.x = Math.PI / 2; ceil.userData.shell = 'ceiling'; ceil.position.set(0, RH, ZC); room.add(ceil);
   for (const z of [-1.2, 1.0, 3.2]) for (const x of [-2.6, 0, 2.6]) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.06, 32), glow(3.2, 3, 2.7)); p.rotation.x = Math.PI / 2; p.position.set(x, RH - 0.01, z); room.add(p); }
 
   // wide planks of pale oak, laid front to back
@@ -32,7 +32,7 @@ window.buildDenRoom = function ({ THREE, scene, renderer, kit }) {
       g.fillStyle = 'rgba(70,45,20,.22)'; for (const oy of [-h, 0]) g.fillRect(c * cw, y + oy, cw, 2); }
       g.fillStyle = 'rgba(70,45,20,.2)'; g.fillRect(c * cw, 0, 2, h); } });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(2 * HX / 1.3, DZ / 2.6);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.42, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, DZ), std(0xffffff, 0.42, 0, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.userData.shell = 'floor'; floor.position.set(0, 0, ZC); floor.receiveShadow = true; room.add(floor);
 
   // the big window: a garden in daylight behind three tall black-framed panes, set into a deep plaster reveal
   const WZ = 1.55, WW = 2.5, Y0 = 0.32, Y1 = 2.52, WH = Y1 - Y0;

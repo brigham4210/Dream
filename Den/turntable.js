@@ -77,7 +77,7 @@ function take(files) { const fs = [...files].filter(f => /^audio\//.test(f.type)
   list = fs.map(f => ({ src: URL.createObjectURL(f), title: name(f.name), mine: true })); if (audio) audio.pause(); load(0); play(); }
 function choose() { if (!picker) { picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'audio/*'; picker.multiple = true; picker.style.display = 'none'; document.body.appendChild(picker); picker.onchange = () => { take(picker.files); picker.value = ''; }; }
   sound.context(); picker.click(); }
-list = (window.DEN_RECORDS || []).filter(Boolean).map(src => ({ src, title: name(src) }));
+list = (window.DEN_RECORDS || []).filter(Boolean).map(src => ({ src: /^(blob:|data:|https?:|\/)/.test(src) ? src : (window.DEN_DIR || '') + src, title: name(src) }));
 if (list.length) drawRecord(list[0].title);
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) take(e.dataTransfer.files); });

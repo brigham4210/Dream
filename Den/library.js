@@ -208,7 +208,7 @@ for (const it of list) {
   // a real cover, if there is one: the file books.js names, or else covers/<title-in-lowercase-with-dashes>.jpg, .webp or .png.
   // The spine and back cover then take its colours, so the book matches it
   const slug = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const findCover = (names = opts.cover ? [opts.cover] : ['jpg', 'webp', 'png'].map(e => 'covers/' + slug + '.' + e)) => { if (!names.length) return;
+  const findCover = (names = opts.cover ? [(window.DEN_DIR || '') + opts.cover] : ['jpg', 'webp', 'png'].map(e => (window.DEN_DIR || '') + 'covers/' + slug + '.' + e)) => { if (!names.length) return;
     new THREE.ImageLoader().load(names[0], img => { const lit = level(img), t = new THREE.CanvasTexture(lit); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       front.map.dispose(); front.map = t; front.needsUpdate = true;
       const pal = palette(lit); side.map.dispose(); side.map = spine(title, short, col, w, h, pal); side.needsUpdate = true; back.color.set(pal.mid); }, undefined, () => findCover(names.slice(1))); };
