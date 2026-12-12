@@ -31,7 +31,9 @@
 <script src="db5.car.js"></script>     <!-- 4.57 m -->
 <script src="c10.car.js"></script>     <!-- 4.80 m -->
 <script src="showroom.js"></script>
+<script src="real-car.js"></script>
 <script src="../light.js"></script>
+<script src="../real.js"></script>
 <script src="../walk.js"></script>
 <script type="importmap">
 { "imports": {
@@ -94,10 +96,12 @@ const parked = CARS.map((entry, i) => {
   root.position.set(i * SPACING - half, 0, 0.1); root.rotation.y = ANGLE;
   scene.add(root);
   const { car, parts } = entry.build({ THREE, mergeVertices, scene: root });
+  window.realCar({ THREE, car });   // flake and orange peel in the paint, tread and lettering on the tyres (real-car.js)
   for (const k in parts) { const v = (entry.start && entry.start[k]) || 0; Object.assign(parts[k], { v, t: v }); parts[k].set(v); }
   return { entry, root, car, parts };
 });
 window.buildShowroom({ THREE, Reflector, scene, renderer, cars: parked.map(p => ({ object: p.root, info: p.entry.info, x: p.root.position.x })) });
+const dress = window.dressRoom({ THREE, scene, renderer });   // a door, a switch, sockets, a smoke alarm and a vent; plaster and concrete in relief (../real.js)
 
 // camera: an overview of the whole row, or close on one car
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight || 1.6, 0.05, 120);
@@ -161,6 +165,7 @@ renderer.setAnimationLoop(() => {
   for (const { parts } of parked) for (const k in parts) { const p = parts[k]; if (Math.abs(p.t - p.v) > 1e-4) { p.v += (p.t - p.v) * Math.min(1, dt * 5); if (Math.abs(p.t - p.v) < 2e-3) p.v = p.t; p.set(p.v); } }
   if (goal && !walk.on) { controls.target.lerp(goal.target, 0.1); camera.position.lerp(goal.cam, 0.1); if (camera.position.distanceTo(goal.cam) < 0.01) goal = null; }
   if (walk.on) walk.tick(dt); else controls.update();
+  dress.tick(camera);
   if (post) post.render(dt); else renderer.render(scene, camera);
 });
 window.__garage = { walk, parked, camera, controls, renderer, scene, select, THREE };

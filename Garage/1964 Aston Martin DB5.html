@@ -35,6 +35,7 @@
 <script>if (location.hash === '#bay') document.documentElement.classList.add('bay');</script>
 <script src="db5.car.js"></script>
 <script src="showroom.js"></script>
+<script src="real-car.js"></script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -153,6 +154,7 @@ scene.add(ground);
 
 const ENTRY = window.DREAM_CARS.find(c => c.file === '1964 Aston Martin DB5.html');
 const { car, parts } = ENTRY.build({ THREE, mergeVertices, scene });
+window.realCar({ THREE, car });   // flake and orange peel in the paint, tread and lettering on the tyres (real-car.js)
 
 
 /* ------------------------------------------------------ moving parts + UI */

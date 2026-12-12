@@ -24,14 +24,14 @@ window.buildShowroom = function ({ THREE, Reflector, scene, renderer, car, info,
   wallMat.emissiveMap = wallMat.map;
   const skirt = new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6 });
   const wall = (w, x, z, ry) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallMat); m.position.set(x, H / 2, z); m.rotation.y = ry; room.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallMat); m.position.set(x, H / 2, z); m.rotation.y = ry; m.userData.shell = 'wall'; room.add(m);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.07), skirt); s.position.set(0, -H / 2 + 0.035, 0.004); m.add(s);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.035), glow(2.2)); c.position.set(0, H / 2 - 0.02, 0.004); m.add(c);
     return m;
   };
   wall(2 * W, 0, ZB, 0); wall(2 * W, 0, ZF, Math.PI); wall(DZ, -W, ZC, Math.PI / 2); wall(DZ, W, ZC, -Math.PI / 2);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, DZ), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.5 }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, ZC); room.add(ceil);
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, ZC); ceil.userData.shell = 'ceiling'; room.add(ceil);
 
   /* light: two long ceiling panels over the car and a glowing band on the front wall */
   const panel = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glow(3)); m.rotation.x = Math.PI / 2; m.position.set(x, H - 0.012, z); room.add(m);
@@ -51,7 +51,7 @@ window.buildShowroom = function ({ THREE, Reflector, scene, renderer, car, info,
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, 0, w, h); });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3.4 * W / 6.4, 2.8);
   const floor = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8f9090, map: floorTex, roughness: 0.3, transparent: true, opacity: 0.93, depthWrite: false }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.007, ZC); floor.renderOrder = -10; room.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.007, ZC); floor.renderOrder = -10; floor.userData.shell = 'floor'; room.add(floor);
 
   /* picture frame */
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x151516, roughness: 0.45 });

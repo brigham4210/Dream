@@ -74,15 +74,14 @@ window.dressRoom = function ({ THREE, scene, renderer, door = true }) {
     for (const w of W) if (Math.abs(c.clone().sub(w.p).dot(w.n)) < 0.08) { const a = c.clone().sub(w.p).dot(w.u); w.used.push([a - vw / 2 - 0.15, a + vw / 2 + 0.15, c.y - vh / 2]); } }
 
   // is the stretch of wall from a to b (along it), between heights y0 and y1, clear of anything standing within reach in front of it?
-  const blockers = []; scene.traverse(o => { if (o.isMesh && !o.userData.shell && o.visible && !(o.material && o.material.transparent)) blockers.push(o); });
+  const blockers = []; scene.traverse(o => { if (o.isMesh && !o.userData.shell && !(o.parent && o.parent.userData.shell) && o.visible && !(o.material && o.material.transparent)) blockers.push(o); });   // not the walls' own skirting and light coves
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), back = new THREE.Vector3();
   const clear = (w, a, b, y0, y1, reach) => {
     if (w.used.some(([p, q, low]) => p < b && q > a && low < y1)) return false;
-    ray.far = reach;
     for (let x = a; x <= b + 1e-6; x += Math.max(0.1, (b - a) / 6)) for (let y = y0; y <= y1 + 1e-6; y += Math.max(0.1, (y1 - y0) / 5)) {
       from.copy(w.p).addScaledVector(w.u, x).addScaledVector(w.n, 0.02); from.y = w.y0 + y;
-      ray.set(from, w.n); if (ray.intersectObjects(blockers, false).length) return false;                   // something standing in front
-      from.addScaledVector(w.n, reach); ray.set(from, back.copy(w.n).negate()); if (ray.intersectObjects(blockers, false).length) return false;   // or built against the wall
+      ray.far = reach; ray.set(from, w.n); if (ray.intersectObjects(blockers, false).length) return false;                   // something standing in front
+      from.addScaledVector(w.n, reach); ray.far = reach + 0.019; ray.set(from, back.copy(w.n).negate()); if (ray.intersectObjects(blockers, false).length) return false;   // or built against the wall
     }
     return true;
   };
