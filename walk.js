@@ -3,7 +3,7 @@
    You can't walk through walls or furniture: anything between your knees and your shoulders stops you, and you slide along it.
    A room page calls dreamWalk({ ... }) once, then each frame: if (walk.on) walk.tick(dt); else { its own camera glide; controls.update(); } */
 window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds, start, tabs, hide = [], hint, onStop }) {
-  const HEIGHT = 1.727, EYE = HEIGHT - 0.11, RADIUS = 0.24, SPEED = 1.4, TURN = 1.9, FOV = 68;   // metres, metres per second, radians per second, degrees
+  const HEIGHT = 1.727, EYE = HEIGHT - 0.11, RADIUS = 0.24, SPEED = 2.2, RUN = 1.9, TURN = 1.9, FOV = 68;   // metres, metres per second (a brisk walk; Shift jogs at RUN times that), radians per second, degrees
   const canvas = renderer.domElement;
 
   const css = document.createElement('style');
@@ -107,10 +107,10 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
     camera.rotation.order = 'YXZ';
     if (spot) { feet = spot.y; camera.position.set(spot.x, feet + EYE, spot.z); yaw = spot.yaw; pitch = spot.pitch; }
     else { feet = start.y || 0; camera.position.set(start.x, feet + EYE, start.z); yaw = start.yaw || 0; pitch = -0.08; }
-    gather(); fall = 0;
+    gather(); fall = 0; last = 0;
     camera.fov = FOV; camera.updateProjectionMatrix();
     hide.forEach(el => el && (el.style.visibility = 'hidden'));
-    if (hint) hint.innerHTML = 'Left stick or W A S D to walk<br>Right stick, drag or the arrow keys to look<br>V or Esc for the high view';
+    if (hint) hint.innerHTML = 'Left stick or W A S D to walk, Shift to jog<br>Right stick, drag or the arrow keys to look<br>V or Esc for the high view';
     document.body.classList.add('walking'); mark();
   }
   function stopWalking() {
@@ -128,7 +128,7 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
   eye.onclick = startWalking; high.onclick = stopWalking;
 
   // keys: caught before the page's own arrow-key tab switching while walking
-  const KEYS = { w: 1, a: 1, s: 1, d: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1, q: 1, e: 1 };
+  const KEYS = { w: 1, a: 1, s: 1, d: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1, q: 1, e: 1, shift: 1 };
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
     if (e.key === 'v' || e.key === 'V') { w.on ? stopWalking() : startWalking(); e.stopImmediatePropagation(); return; }
@@ -150,7 +150,11 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
   });
   addEventListener('pointerup', () => { drag = null; });
 
-  w.tick = dt => {
+  // walking keeps its own clock: the pages cap a frame at 0.05 s for their animations, which on a slow computer
+  // (under 20 frames a second) would make you walk slower than you should; here a frame counts for up to 0.25 s
+  let last = 0;
+  w.tick = () => {
+    const now = performance.now(), dt = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60; last = now;
     const key = k => keys.has(k) ? 1 : 0;
     let fwd = -walkStick.y + key('w') - key('s');
     let side = walkStick.x + key('d') - key('a');
@@ -162,12 +166,17 @@ window.dreamWalk = function ({ THREE, camera, controls, renderer, scene, bounds,
     const p = camera.position;
     if (mag > 0.02) {
       nearby();
-      const sn = Math.sin(yaw), cs = Math.cos(yaw), step = SPEED * dt;
+      const sn = Math.sin(yaw), cs = Math.cos(yaw), dist = SPEED * (key('shift') ? RUN : 1) * dt;
+      const n = Math.max(1, Math.ceil(dist / 0.08)), step = dist / n;           // in short steps, so a slow frame can't carry you through a thin wall
       const dx = (-sn * fwd + cs * side) * step, dz = (-cs * fwd - sn * side) * step;
       const ok = (ax, az) => !blocked(p.x, p.z, ax, az) && groundAt(p.x + ax, p.z + az) !== null;
-      if (ok(dx, dz)) { p.x += dx; p.z += dz; }                                // straight on,
-      else if (ok(dx, 0)) p.x += dx;                                           // or slide along whatever is in the way
-      else if (ok(0, dz)) p.z += dz;
+      for (let i = 0; i < n; i++) {
+        if (i) nearby();
+        if (ok(dx, dz)) { p.x += dx; p.z += dz; }                              // straight on,
+        else if (ok(dx, 0)) p.x += dx;                                         // or slide along whatever is in the way
+        else if (ok(0, dz)) p.z += dz;
+        else break;
+      }
       if (bounds) {
         p.x = Math.max(bounds.x0 + RADIUS, Math.min(bounds.x1 - RADIUS, p.x));
         p.z = Math.max(bounds.z0 + RADIUS, Math.min(bounds.z1 - RADIUS, p.z));
