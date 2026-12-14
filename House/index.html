@@ -69,6 +69,15 @@
 <script src="../Music/cajon.js"></script>
 <script src="../Music/studio.js"></script>
 <script src="../Music/camera.js"></script>
+<script src="../Laundry/sound.js"></script>
+<script src="../Laundry/kit.js"></script>
+<script src="../Laundry/room.js"></script>
+<script src="../Laundry/machines.js"></script>
+<script src="../Laundry/counter.js"></script>
+<script src="../Laundry/heater.js"></script>
+<script src="../Laundry/mudroom.js"></script>
+<script src="../Laundry/utility.js"></script>
+<script src="../Laundry/lights.js"></script>
 <script src="../Closet/clothes.js"></script>
 <script src="../Closet/garments.js"></script>
 <script src="../Closet/wardrobe.js"></script>
@@ -93,7 +102,7 @@
 
 <script type="module">
 /* The whole house, one room after another, at full size: walk in at the front door, through the entry to the den, the kitchen,
-   the closet and the garage, and down the stairs to the music room and the workout room. The walls, floors, ceilings, doors and
+   the closet, the laundry and the garage, and down the stairs to the music room and the workout room. The walls, floors, ceilings, doors and
    stairs come from the floor plan (plan.js, in feet); each built room brings its own furniture and is turned to fit its space.
    Rooms not decided yet keep their doors locked. */
 import * as THREE from 'three';
@@ -225,6 +234,13 @@ const plane = (g, x0, x1, z0, z1, y, mat, up = true) => {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat); p.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
   p.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); p.receiveShadow = true; p.castShadow = !up; g.add(p); return p;   // ceilings shade the rooms below them from the sun
 };
+// a ceiling with a skylight's opening cut through it: the room brings the shaft and the glass, the sun comes in through the hole
+function skylitCeiling(g, x0, x1, z0, z1, y, [sx, sz, sw, sd]) {
+  const s = new THREE.Shape(); s.moveTo(x0, z0); s.lineTo(x1, z0); s.lineTo(x1, z1); s.lineTo(x0, z1); s.closePath();
+  const h = new THREE.Path(); h.moveTo(sx, sz); h.lineTo(sx, sz + sd); h.lineTo(sx + sw, sz + sd); h.lineTo(sx + sw, sz); h.closePath(); s.holes.push(h);
+  const geo = new THREE.ShapeGeometry(s); geo.rotateX(Math.PI / 2); geo.translate(0, y, 0);       // facing down, shape y becomes z
+  const p = new THREE.Mesh(geo, ceilMat); p.receiveShadow = p.castShadow = true; g.add(p); return p;
+}
 // small things that are never walked into (trim, switches, frames, light cans) are gathered by material and drawn as one mesh per floor
 const bins = new Map();
 const dgeo = (g, mat, geo) => { const k = g.uuid + mat.uuid; if (!bins.has(k)) bins.set(k, { g, mat, geos: [] }); bins.get(k).geos.push(geo); };
@@ -267,7 +283,7 @@ const lights = [];
 // a ceiling light shines down and out, like a real recessed light: the ceiling round it stays unlit
 function lamp(g, x, y, z, k = 1) { const l = new THREE.SpotLight(0xffdcb4, 26 * k, 0, 1.25, 0.9, 2); l.position.set(x, y - 0.03, z); l.target.position.set(x, y - 3, z); g.add(l, l.target); lights.push(l); }
 // how tall an opening is: doors stop at 2.08 m, open archways at 2.4 m or just under the lower ceiling, garage doors at 2.2 m
-const ceilingOf = { den: 2.8, kitchen: 2.9, closet: 2.7, gym: 2.9, music: 2.95, garage: WALL_TOP };
+const ceilingOf = { den: 2.8, kitchen: 2.9, closet: 2.7, gym: 2.9, music: 2.95, laundry: 2.7, garage: WALL_TOP };
 function openingTop(floorId, d) {
   const along = d.o === 'h' ? d.x : d.y, c = d.o === 'h' ? d.y : d.x, sides = sideRooms(floorId, d.o, c, along + d.len / 2);
   const ceil = Math.min(...sides.map(r => r ? (ceilingOf[r.id] || 2.7) : WALL_TOP));
@@ -281,11 +297,11 @@ const TREAD = 0.24, RISE = STOREY / 16, TOPLAND = 0.9;
 
 // where the ceiling lights go, in plan feet: [x, y, strength]
 const LAMPS = {
-  main: [[24.5, 13, 1], [31, 38, 1.3], [36, 13, 1.6], [46, 14, 1.6], [62, 12, 1.4], [77, 12, 1.6], [56, 29, 0.7], [70, 38, 1.6], [46, 32.5, 1]],
+  main: [[24.5, 13, 1], [31, 38, 1.3], [36, 13, 1.6], [46, 14, 1.6], [62, 12, 1.4], [77, 12, 1.6], [70, 38, 1.6], [46, 32.5, 1]],
   basement: [[20, 28.5, 1.1], [46, 37, 0.9], [12, 12, 1.8], [37, 12, 1.8]],
 };
 // more downlights where there is no lamp of its own (the lamps above light the room; these are what you see on the ceiling)
-const CANS = { main: [[24.5, 4, 0], [24.5, 22, 0], [31, 30, 0], [31, 46, 0], [5, 21, 0], [5, 29, 0], [37, 30, 0], [56, 26, 0], [62, 42, 0], [80, 30, 0], [80, 44, 0]],
+const CANS = { main: [[24.5, 4, 0], [24.5, 22, 0], [31, 30, 0], [31, 46, 0], [5, 21, 0], [5, 29, 0], [37, 30, 0], [62, 42, 0], [80, 30, 0], [80, 44, 0]],
                basement: [[8, 28.5, 0], [32, 28.5, 0], [34, 34, 0], [34, 46, 0], [22, 35, 0], [54, 32, 0]] };
 
 const groups = {}, floorsOf = {}, solidStairs = new THREE.Group(); scene.add(solidStairs);
@@ -300,9 +316,10 @@ for (const floor of FLOORS) {
       if (r.kind === 'stairs') { if (id === 'main') plane(g, m(x), m(x + w), m(y), m(y + h), WALL_TOP, ceilMat, false); continue; }
       const f = plane(g, m(x), m(x + w), m(y), m(y + h), e, FLOORING[flooringOf(r)](m(w), m(h)));
       f.userData.floor = true; f.userData.room = r.id; floorsOf[id].push(f);
-      plane(g, m(x), m(x + w), m(y), m(y + h), ch, ceilMat, false);
+      if (r.skylight) skylitCeiling(g, m(x), m(x + w), m(y), m(y + h), ch, r.skylight.map(m));
+      else plane(g, m(x), m(x + w), m(y), m(y + h), ch, ceilMat, false);
     }
-    // the plan's fixtures in rooms that have no 3D room of their own: baths, laundry, linen
+    // the plan's fixtures in rooms that have no 3D room of their own: the baths and the linen closet
     if (!r.href && r.fixtures && r.kind !== 'stairs') for (const fx of r.fixtures) {
       const hgt = Math.min(2.2, m(fx.z || 2.5)), mat = std(fx.c, fx.c === '#f6f5f1' ? 0.15 : 0.5);
       if (fx.t === 'rect') box(g, m(fx.x), m(fx.x + fx.w), e, e + hgt, m(fx.y), m(fx.y + fx.h), mat);
@@ -484,8 +501,8 @@ for (const floor of FLOORS) {
 }
 
 // ── the built rooms, each turned and set into its space ─────
-const kitDen = window.denKit(THREE), kitKitchen = window.kitchenKit(THREE), kitGym = window.gymKit(THREE);
-const sounds = { den: window.makeDenSound(), kitchen: window.makeKitchenSound(), gym: window.makeGymSound(), music: window.makeSound() };
+const kitDen = window.denKit(THREE), kitKitchen = window.kitchenKit(THREE), kitGym = window.gymKit(THREE), kitLaundry = window.laundryKit(THREE);
+const sounds = { den: window.makeDenSound(), kitchen: window.makeKitchenSound(), gym: window.makeGymSound(), music: window.makeSound(), laundry: window.makeLaundrySound() };
 const things = [], tickers = [], resizers = [];
 const D = T / 2 + 0.004;     // a room's own wall sits just in front of the house wall
 // at: the room's turn, and two of its walls pinned to plan lines: X: [local point, plan x in feet, +1 if the room lies to the east of it]
@@ -493,6 +510,7 @@ const PLACES = {
   den:     { floor: 'main', turn: Math.PI / 2,  X: [[0, -3], 27, 1],      Z: [[4, 0], 0, 1] },
   kitchen: { floor: 'main', turn: -Math.PI / 2, X: [[0, -2.6], 88, -1],   Z: [[-3.6, 0], 0, 1] },
   closet:  { floor: 'main', turn: Math.PI,      X: [[0, 0], 16, 0],       Z: [[0, -1.35], 33, -1] },
+  laundry: { floor: 'main', turn: Math.PI,      X: [[0, 0], 57.5, 0],     Z: [[0, -1.47], 34, -1] },
   gym:     { floor: 'basement', turn: 0,        X: [[0, 0], 37.5, 0],     Z: [[0, -2.8], 0, 1] },
   music:   { floor: 'basement', turn: 0,        X: [[0, 0], 12.5, 0],     Z: [[0, -2.8], 0, 1] },
 };
@@ -565,6 +583,7 @@ addThings('den', window.DREAM_DEN || [], { shell: g => window.buildDenRoom({ THR
 addThings('kitchen', window.DREAM_KITCHEN || [], { shell: g => window.buildKitchenRoom({ THREE, scene: g, renderer }), args: { sound: sounds.kitchen, kit: kitKitchen } });
 addThings('gym', window.DREAM_GYM || [], { shell: g => window.buildGymRoom({ THREE, scene: g, renderer, Reflector }), args: { sound: sounds.gym, kit: kitGym } });
 addThings('music', window.DREAM_MUSIC || [], { shell: g => window.buildMusicRoom({ THREE, scene: g, renderer }), args: { sound: sounds.music } });
+addThings('laundry', window.DREAM_LAUNDRY || [], { shell: g => window.buildLaundryRoom({ THREE, scene: g, renderer, house: true }), args: { sound: sounds.laundry, kit: kitLaundry } });
 
 // the closet: its clothes hang on the rails, and a click takes one down to look at (the same as the closet page)
 const closetG = placeRoom('closet'), closet = window.buildCloset({ THREE, scene: closetG, renderer });
@@ -584,7 +603,7 @@ closet.rails.forEach((r, k) => {
 });
 
 // the garage: four cars backed into their bays, noses to the doors, shortest in the short bay by the laundry
-const CARS = window.DREAM_CARS || [], BAYS = [[56.5, 34, 50], [65.5, 24, 50], [74.5, 24, 50], [83.5, 24, 50]];
+const CARS = window.DREAM_CARS || [], BAYS = [[56.5, 34, 50], [67.5, 24, 50], [75.6, 24, 50], [83.4, 24, 50]];
 const parked = CARS.slice(0, 4).map((entry, i) => {
   const root = new THREE.Group(); root.rotation.y = -Math.PI / 2; groups.main.add(root);
   const { car, parts } = entry.build({ THREE, mergeVertices, scene: root });

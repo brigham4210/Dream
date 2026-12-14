@@ -60,7 +60,7 @@ export function createDollhouse(el, { onHover, onSelect, onEnter }) {
     // Floors, one tile per room rectangle, and the room's name.
     for (const room of rooms) {
       const kind = room.kind === 'stairs' ? 'stairs' : room.kind === 'hall' ? 'hall' : room.id === 'garage' ? 'garage'
-        : WET.has(room.id) ? 'wet' : isBuilt(room) ? 'built' : 'empty';
+        : isBuilt(room) ? 'built' : WET.has(room.id) ? 'wet' : 'empty';
       const mat = new THREE.MeshStandardMaterial({ color: FLOOR_COLOURS[kind], roughness: 0.85 });
       mat.userData.base = new THREE.Color(FLOOR_COLOURS[kind]);
       roomFloors[room.id] = mat;
