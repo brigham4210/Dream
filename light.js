@@ -238,6 +238,8 @@ window.roomPost = function ({ THREE, renderer, scene, camera, passes }) {
   ao.updateGtaoMaterial({ radius: 0.28, distanceExponent: 2, thickness: 1.2, scale: 1, samples: 12 });
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   ao.blendIntensity = 0.7; c.addPass(ao);
+  const solids = ao.overrideVisibility.bind(ao);   // the shadows are worked out from every mesh as a solid: leave out sprites (the glow round a lamp, steam), which are light, not surfaces, and would cast a dark box round themselves
+  ao.overrideVisibility = function () { solids(); this.scene.traverse(o => { if (o.isSprite) o.visible = false; }); };
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.16, 0.55, 0.95);
   Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });   // add light, not opacity: the page shows round the room
   c.addPass(bloom);
