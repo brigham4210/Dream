@@ -202,7 +202,8 @@ cyl(0.03, 1.6, 'x', std(0x5a5550, 0.6, 0.6), -0.9, 0.44, 0.25);
   box(XF - 0.06, XF - 0.012, 0.50, GRB + 0.004, -GW, GW, paint);   // valance
 }
 function bumper(x, dir) {
-  const g = rbox(0.075, 0.15, 2.04, 0.03), a = g.attributes.position;
+  let g = rbox(0.075, 0.15, 2.04, 0.03); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-5);   // one skin, so the chrome curves instead of showing flat strips
+  const a = g.attributes.position;
   for (let i = 0; i < a.count; i++) { const t = Math.abs(a.getZ(i)) / 1.02; a.setX(i, a.getX(i) - dir * 0.10 * t * t * t * t); }
   g.computeVertexNormals(); mk(g, chrome, car, x, 0.565, 0);
   for (const s of [1, -1]) box(x - dir * 0.02 - 0.03, x - dir * 0.02 + 0.03 - dir * 0.08, 0.50, 0.56, s * 0.42, s * 0.47, blackSatin);
@@ -274,11 +275,25 @@ function wheel(x, s, R, w) {   // polished five-spoke wheel on a low-profile tyr
   const RR = 0.255, h = w / 2;
   lathe([[RR, -h], [RR + 0.03, -h - 0.012], [R - 0.022, -h - 0.006], [R, -h + 0.035], [R, h - 0.035], [R - 0.022, h + 0.006], [RR + 0.03, h + 0.012], [RR, h]], tyreMat);
   lathe([[RR + 0.008, h + 0.006], [RR, h - 0.006], [RR - 0.012, h - 0.03], [RR - 0.016, h - 0.09], [RR - 0.016, -h], [RR, -h - 0.004]], polished);
-  const pts = [];
-  for (let k = 0; k < 5; k++) { const t = k * 2 * Math.PI / 5 + Math.PI / 2, da = 0.125;
-    pts.push([0.245 * Math.cos(t - da), 0.245 * Math.sin(t - da)], [0.245 * Math.cos(t + da), 0.245 * Math.sin(t + da)], [0.088 * Math.cos(t + Math.PI / 5), 0.088 * Math.sin(t + Math.PI / 5)]); }
-  mk(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: 0.026, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 3 }), polished, g, 0, 0, h - 0.085);
-  mk(new THREE.CylinderGeometry(0.04, 0.046, 0.03, 28).rotateX(Math.PI / 2), chrome, g, 0, 0, h - 0.04);
+  // the face: five spokes, broad at the hub and tapering to the rim, dished so the hub sits 4.5 cm inside the lip; machined
+  // a shade duller than the polished lip, so the two read apart. Then the hub, five lug nuts (5 on 5 in), the cap and the valve.
+  const r0 = 0.058, r1 = 0.244, DISH = 0.045, slope = DISH / (r1 - r0);
+  const spokeShape = new THREE.Shape().moveTo(r0, -0.038).lineTo(r1 - 0.012, -0.021).quadraticCurveTo(r1 + 0.004, 0, r1 - 0.012, 0.021).lineTo(r0, 0.038).closePath();
+  const spokeGeo = new THREE.ExtrudeGeometry(spokeShape, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.007, bevelSegments: 3, curveSegments: 8 });
+  { const P = spokeGeo.attributes.position, N = spokeGeo.attributes.normal;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y);
+      P.setZ(i, P.getZ(i) - DISH * THREE.MathUtils.clamp((r1 - r) / (r1 - r0), 0, 1));
+      if (N.getZ(i) > 0.9) { const n = new THREE.Vector3(-slope * x / r, -slope * y / r, 1).normalize(); N.setXYZ(i, n.x, n.y, n.z); } }   // the face tilts in towards the hub
+    spokeGeo.computeBoundingSphere(); }
+  const machined = std(0xdadde0, 0.2, 1, { side: DS });
+  for (let k = 0; k < 5; k++) { const sp = mk(spokeGeo, machined, g, 0, 0, h - 0.046); sp.rotation.z = k * 2 * Math.PI / 5 + Math.PI / 2; }
+  mk(new THREE.CylinderGeometry(0.082, 0.088, 0.04, 40).rotateX(Math.PI / 2), machined, g, 0, 0, h - 0.084);
+  for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5 + Math.PI / 2 + Math.PI / 5;
+    mk(new THREE.CylinderGeometry(0.0105, 0.0105, 0.022, 6).rotateX(Math.PI / 2), chrome, g, 0.0635 * Math.cos(a), 0.0635 * Math.sin(a), h - 0.055); }
+  mk(new THREE.SphereGeometry(0.042, 32, 16).scale(1, 1, 0.4), chrome, g, 0, 0, h - 0.062);
+  { const a = Math.PI / 2 + Math.PI / 5, x = 0.2375 * Math.cos(a), y = 0.2375 * Math.sin(a);   // valve stem, out of the rim between two spokes
+    mk(new THREE.CylinderGeometry(0.0045, 0.0055, 0.028, 12).rotateX(Math.PI / 2), std(0x111112, 0.7), g, x, y, h - 0.03);
+    mk(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 12).rotateX(Math.PI / 2), chrome, g, x, y, h - 0.012); }
   mk(new THREE.CylinderGeometry(0.18, 0.18, 0.022, 40).rotateX(Math.PI / 2), std(0x6a6d70, 0.35, 0.9), g, 0, 0, h - 0.12);
   mk(new THREE.BoxGeometry(0.11, 0.07, 0.06), std(0xb01410, 0.4, 0.1), g, 0.02, 0.135, h - 0.12);
   mk(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 24).rotateX(Math.PI / 2), blackSatin, g, 0, 0, -0.02);

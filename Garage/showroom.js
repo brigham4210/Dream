@@ -14,7 +14,8 @@ window.buildShowroom = function ({ THREE, Reflector, scene, renderer, car, info,
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
   };
   const spaced = (g, s, x, y, gap) => { let w = 0; for (const ch of s) w += g.measureText(ch).width + gap; let cx = x - (w - gap) / 2; g.textAlign = 'left'; for (const ch of s) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + gap; } };
-  const glow = v => new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 0.98) });
+  const lamps = [];   // the ceiling panels and the cove: the cars see these far brighter than the walls they light (below)
+  const glow = (v, lamp = true) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 0.98) }); if (lamp) lamps.push(m); return m; };
 
   /* walls: plaster, a little darker towards the floor, washed with light from a cove at the top */
   const wallMat = new THREE.MeshStandardMaterial({ roughness: 0.94, emissive: 0xffffff, emissiveIntensity: 0.24, map: tex(8, 512, (g, w, h) => {
@@ -37,7 +38,7 @@ window.buildShowroom = function ({ THREE, Reflector, scene, renderer, car, info,
   const panel = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), glow(3)); m.rotation.x = Math.PI / 2; m.position.set(x, H - 0.012, z); room.add(m);
     const rim = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.08, d + 0.08), new THREE.MeshStandardMaterial({ color: 0xd9d9d6, roughness: 0.5 })); rim.rotation.x = Math.PI / 2; rim.position.set(x, H - 0.006, z); room.add(rim); };
   const PL = 5.2 + 2 * span; panel(PL, 0.85, 0, -1.25); panel(PL, 0.85, 0, 1.25); panel(PL, 0.6, 0, 3.9);
-  const band = new THREE.Mesh(new THREE.PlaneGeometry(7.4 + 2 * span, 1.35), glow(2)); band.rotation.y = Math.PI; band.position.set(0, 1.95, ZF - 0.012); room.add(band);
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(7.4 + 2 * span, 1.35), glow(2, false)); band.rotation.y = Math.PI; band.position.set(0, 1.95, ZF - 0.012); room.add(band);   // not one of the lamps: it is so big that, any brighter, it turns the chrome facing it into a lamp
 
   /* floor: pale polished concrete over a faint mirror */
   const geo = new THREE.PlaneGeometry(2 * W, DZ);
@@ -136,10 +137,25 @@ window.buildShowroom = function ({ THREE, Reflector, scene, renderer, car, info,
   const hang = (k, x, y, z, ry = 0) => { const [w, h, d] = SIGNS[k], s = sign(w, h, d); s.position.set(x, y, z); s.rotation.y = ry; return s; };
   ['stop', 'speed', 'curve', 'yield', 'route', 'inter', 'oneway'].forEach((k, i) => hang(k, -W, 2.05, -2.8 + i * 1.0 + (i === 6 ? 0.1 : 0), Math.PI / 2));   // all in a row on the left wall
 
-  /* what the paint, chrome and glass reflect: the room itself, seen from a metre above the floor */
+  /* what the room is lit by: the room itself, seen from a metre above the floor */
   for (const c of cars) c.object.visible = false; mirror.visible = false; scene.position.y = -1.0; scene.updateMatrixWorld(true);
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(scene, 0.015, 0.1, 60).texture;
+  /* and what the cars' paint and chrome reflect. In a real showroom the light panels are far brighter than the walls
+     they light, so they show in a car as sharp white streaks along the bonnet and roof and across the chrome; and the floor
+     right under a car is in its shadow, so the lower curves of the body and the bottom of a bumper reflect dark. Here the
+     panels are drawn only a little brighter than the walls (on screen both are white), so the reflection is taken again with
+     them at their real strength and a dark pool on the floor below. The cars' diffuse light still comes from the first. */
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(2.2, 64), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);   // the floor under the car: dark within a metre, the plain floor by two
+    gr.addColorStop(0, 'rgba(6,6,6,1)'); gr.addColorStop(0.45, 'rgba(6,6,6,0.97)'); gr.addColorStop(1, 'rgba(6,6,6,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.002; room.add(pool);
+  const BRIGHT = 3.5, base = lamps.map(m => m.color.clone());
+  for (const m of lamps) m.color.multiplyScalar(BRIGHT);
+  scene.updateMatrixWorld(true);
+  const shine = pm.fromScene(scene, 0.008, 0.1, 60).texture;
+  lamps.forEach((m, i) => m.color.copy(base[i])); room.remove(pool); pool.geometry.dispose(); pool.material.map.dispose(); pool.material.dispose();
   scene.position.y = 0; for (const c of cars) c.object.visible = true; mirror.visible = true; scene.updateMatrixWorld(true); pm.dispose();
   scene.environment = env;
-  return { room, floor, mirror };
+  if (window.realCar && window.realCar.reflect) for (const c of cars) window.realCar.reflect({ THREE, car: c.object, map: shine });   // real-car.js
+  return { room, floor, mirror, shine };
 };
