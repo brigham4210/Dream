@@ -121,7 +121,8 @@ const FT = 0.3048, T = 0.1, SLAB = 0.25, STOREY = 3.2, WALL_TOP = 2.95;     // m
 const DOOR_TOP = 2.08, ARCH_TOP = 2.4, SILL = 0.9, HEAD = 2.1;
 const LEVEL = { main: 0, basement: -STOREY };
 const m = v => v * FT;
-const HOUSE = { w: m(88), d: m(50) };
+const HOUSE = (() => { const o = FLOORS.find(f => f.id === 'main').outline; return { w: m(Math.max(...o.map(p => p[0]))), d: m(Math.max(...o.map(p => p[1]))) }; })();
+const [GX, GY, GW, GD] = ROOMS.find(r => r.id === 'garage').rects[0], KX = (([x, , w]) => x + w)(ROOMS.find(r => r.id === 'kitchen').rects[0]);   // the garage's corner and size, and the kitchen's outside wall, in feet
 const CENTER = new THREE.Vector3(HOUSE.w / 2, 0, HOUSE.d / 2);
 
 const COARSE = matchMedia('(pointer: coarse)').matches;                   // phones and tablets skip the ambient occlusion pass
@@ -255,12 +256,12 @@ function flushDecor() {
 // along a plan line: 'h' runs in x at z = c, 'v' runs in z at x = c. A box from a to b along it (metres), across it from u0 to u1, up from y0 to y1
 const span = (p, q) => [Math.min(p, q), Math.max(p, q)];
 const alongBox = (o, a, b, u0, u1, y0, y1) => o === 'h' ? [a, b, y0, y1, u0, u1] : [u0, u1, y0, y1, a, b];
-// which way is outside, for a wall on the main floor's outline (+1 / -1 across the line), or 0 inside
-const outward = (floorId, o, c) => floorId !== 'main' ? 0 : o === 'h' ? (c === 0 ? -1 : c === 50 ? 1 : 0) : (c === 0 ? -1 : c === 88 ? 1 : 0);
 const sideRooms = (floorId, o, c, at) => [-0.4, 0.4].map(s => o === 'h' ? roomAt(floorId, at, c + s) : roomAt(floorId, c + s, at));
+// which way is outside, for a main-floor wall at a point along it (+1 / -1 across the line: the side with no room), or 0 inside
+const outward = (floorId, o, c, at) => { if (floorId !== 'main') return 0; const [p, q] = sideRooms(floorId, o, c, at); return p && !q ? 1 : q && !p ? -1 : 0; };
 // a wall piece along a plan line, from a to b (feet), between two heights (metres); plaster inside, siding outside, a skirting board where it meets a floor
 function wallPiece(g, floorId, o, c, a, b, y0, y1, ends = [true, true]) {
-  const A = m(a) - (ends[0] ? T / 2 : 0), B = m(b) + (ends[1] ? T / 2 : 0), C = m(c), out = outward(floorId, o, c);
+  const A = m(a) - (ends[0] ? T / 2 : 0), B = m(b) + (ends[1] ? T / 2 : 0), C = m(c), out = outward(floorId, o, c, (a + b) / 2);
   const mats = out ? [0, 1, 2, 3, 4, 5].map(i => i === (o === 'h' ? (out > 0 ? 4 : 5) : (out > 0 ? 0 : 1)) ? siding : plaster) : plaster;
   const mesh = box(g, ...alongBox(o, A, B, C - T / 2, C + T / 2, y0, y1), mats, { tile: 2.4 });
   const e = LEVEL[floorId];
@@ -297,11 +298,11 @@ const TREAD = 0.24, RISE = STOREY / 16, TOPLAND = 0.9;
 
 // where the ceiling lights go, in plan feet: [x, y, strength]
 const LAMPS = {
-  main: [[24.5, 13, 1], [31, 38, 1.3], [36, 13, 1.6], [46, 14, 1.6], [62, 12, 1.4], [77, 12, 1.6], [70, 38, 1.6], [46, 32.5, 1]],
+  main: [[24.5, 13, 1], [31, 38, 1.3], [36, 13, 1.6], [46, 14, 1.6], [62, 12, 1.4], [77, 12, 1.6], [81, 38, 1.6], [46, 32.5, 1]],
   basement: [[20, 28.5, 1.1], [46, 37, 0.9], [12, 12, 1.8], [37, 12, 1.8]],
 };
 // more downlights where there is no lamp of its own (the lamps above light the room; these are what you see on the ceiling)
-const CANS = { main: [[24.5, 4, 0], [24.5, 22, 0], [31, 30, 0], [31, 46, 0], [5, 21, 0], [5, 29, 0], [37, 30, 0], [62, 42, 0], [80, 30, 0], [80, 44, 0]],
+const CANS = { main: [[24.5, 4, 0], [24.5, 22, 0], [31, 30, 0], [31, 46, 0], [5, 21, 0], [5, 29, 0], [37, 30, 0], [72, 42, 0], [91, 30, 0], [91, 44, 0]],
                basement: [[8, 28.5, 0], [32, 28.5, 0], [34, 34, 0], [34, 46, 0], [22, 35, 0], [54, 32, 0]] };
 
 const groups = {}, floorsOf = {}, solidStairs = new THREE.Group(); scene.add(solidStairs);
@@ -347,7 +348,7 @@ for (const floor of FLOORS) {
     if (lockedSide[0] && lockedSide[1]) continue;                                                     // between two closed rooms: nobody sees it
     // casings round the opening on each side you can stand on
     for (const [i, s] of [[0, -1], [1, 1]]) {
-      if (!walkable(sides[i]) || s === outward(id, d.o, c)) continue;
+      if (!walkable(sides[i]) || s === outward(id, d.o, c, along + d.len / 2)) continue;
       const u0 = C + s * T / 2, u1 = C + s * (T / 2 + 0.016), lo = Math.min(u0, u1), hi = Math.max(u0, u1);
       dbox(g, trim, ...alongBox(d.o, A - 0.07, A, lo, hi, e, e + high + 0.07)); dbox(g, trim, ...alongBox(d.o, B, B + 0.07, lo, hi, e, e + high + 0.07));
       dbox(g, trim, ...alongBox(d.o, A - 0.07, B + 0.07, lo, hi, e + high, e + high + 0.07));
@@ -392,7 +393,7 @@ for (const floor of FLOORS) {
   }
   for (const wdw of WINDOWS[id]) {
     const along = wdw.o === 'h' ? wdw.x : wdw.y, c = wdw.o === 'h' ? wdw.y : wdw.x, a = along, b = along + wdw.len, A = m(a), B = m(b), C = m(c);
-    const [sl, hd] = winHeights(wdw), out = outward(id, wdw.o, c) || 1;
+    const [sl, hd] = winHeights(wdw), out = outward(id, wdw.o, c, along + wdw.len / 2) || 1;
     wallPiece(g, id, wdw.o, c, a, b, base, e + sl, [false, false]);
     wallPiece(g, id, wdw.o, c, a, b, e + hd, top, [false, false]);
     const pane = box(g, ...alongBox(wdw.o, A, B, C - 0.004, C + 0.004, e + sl, e + hd), glass, { cast: false }); pane.receiveShadow = false;
@@ -423,10 +424,11 @@ for (const floor of FLOORS) {
   const R = 260, SW = H + 9, ST = SW + 1.6, ST2 = ST + 8;                                            // sidewalk, street, far curb (metres south)
   // lawn all round, in strips so it never covers the stairwell
   ground(-R, W + R, -R, 0, lawn, 3); ground(-R, 0, 0, SW, lawn, 3); ground(W, W + R, 0, SW, lawn, 3);
-  ground(0, m(27), H, SW, lawn, 3); ground(m(31), m(52), H, SW, lawn, 3);
+  ground(m(KX), W, 0, m(GY), lawn, 3);                                                              // the corner behind the garage, beside the kitchen
+  ground(0, m(27), H, SW, lawn, 3); ground(m(31), m(GX), H, SW, lawn, 3);
   ground(m(27), m(31), H, SW, pavers, 1.2, Y + 0.012);                                               // the path to the front door
   ground(m(26), m(32), H, H + 1.3, pavers, 1.2, Y + 0.014);                                          // and the step outside it
-  ground(m(52), W, H, SW, concrete, 4, Y + 0.012);                                                   // the driveway
+  ground(m(GX), m(GX + GW), H, SW, concrete, 4, Y + 0.012);                                                   // the driveway
   ground(-R, W + R, SW, ST, concrete, 3, Y + 0.01);                                                  // sidewalk
   ground(-R, W + R, ST, ST2, asphalt, 4, Y + 0.004);                                                 // the street
   ground(-R, W + R, ST2, ST2 + 1.6, concrete, 3, Y + 0.01); ground(-R, W + R, ST2 + 1.6, R, lawn, 3);
@@ -458,8 +460,8 @@ for (const floor of FLOORS) {
   // shrubs along the front of the house and under the back windows
   const shrubGeos = [];
   for (let x = 0.6; x < m(26); x += 0.9) if (x < m(10.5) || x > m(19.5)) { const s = lumpy(0.45 + rnd() * 0.15, 0.2, 2); s.scale(1, 0.8, 0.9); s.translate(x, Y + 0.32, H + 0.55); shrubGeos.push(s); }
-  for (let x = m(31.5) + 0.5; x < m(52) - 0.3; x += 0.9) { const s = lumpy(0.42 + rnd() * 0.15, 0.2, 2); s.scale(1, 0.8, 0.9); s.translate(x, Y + 0.3, H + 0.55); shrubGeos.push(s); }
-  for (let x = 0.8; x < W - 0.5; x += 1.1) { const s = lumpy(0.5 + rnd() * 0.2, 0.2, 2); s.scale(1, 0.75, 0.9); s.translate(x, Y + 0.32, -0.6); shrubGeos.push(s); }
+  for (let x = m(31.5) + 0.5; x < m(GX) - 0.3; x += 0.9) { const s = lumpy(0.42 + rnd() * 0.15, 0.2, 2); s.scale(1, 0.8, 0.9); s.translate(x, Y + 0.3, H + 0.55); shrubGeos.push(s); }
+  for (let x = 0.8; x < m(KX) - 0.5; x += 1.1) { const s = lumpy(0.5 + rnd() * 0.2, 0.2, 2); s.scale(1, 0.75, 0.9); s.translate(x, Y + 0.32, -0.6); shrubGeos.push(s); }
   { const t = new THREE.Mesh(mergeGeometries(shrubGeos.map(q2 => q2.toNonIndexed())), std(0x4c6b3a, 0.9)); t.castShadow = t.receiveShadow = true; t.userData.noCollide = true; out.add(t); }
   // the neighbours across the street: simple painted houses with pitched roofs
   const houseAt = (x, w, d, h, col, roofCol) => {
@@ -602,8 +604,8 @@ closet.rails.forEach((r, k) => {
   on.forEach((p, i) => { p.yaw = r.yaw; p.fan = r.fan; p.home = closetG.worldToLocal(new THREE.Vector3().lerpVectors(r.a, r.b, on.length > 1 ? i / (on.length - 1) : 0.5)); closetG.add(p.root); hang(p); });   // the rails come back in house coordinates
 });
 
-// the garage: four cars backed into their bays, noses to the doors, shortest in the short bay by the laundry
-const CARS = window.DREAM_CARS || [], BAYS = [[56.5, 34, 50], [67.5, 24, 50], [75.6, 24, 50], [83.4, 24, 50]];
+// the garage: four cars backed into their bays, noses to the doors, shortest by the laundry door
+const CARS = window.DREAM_CARS || [], BAYS = [0, 1, 2, 3].map(i => [GX + GW * (i + 0.5) / 4, GY, GY + GD]);
 const parked = CARS.slice(0, 4).map((entry, i) => {
   const root = new THREE.Group(); root.rotation.y = -Math.PI / 2; groups.main.add(root);
   const { car, parts } = entry.build({ THREE, mergeVertices, scene: root });
@@ -621,7 +623,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 3; controls.maxDistance = 60; controls.maxPolarAngle = Math.PI / 2 - 0.05;
 let goal = null;
 controls.addEventListener('start', () => { goal = null; });
-const overview = y => { const t = CENTER.clone(); t.y = y; const k = Math.max(1, 1.4 / camera.aspect); return { target: t, cam: t.clone().add(new THREE.Vector3(-6 * k, 26 * k, 20 * k)) }; };
+const overview = y => { const t = CENTER.clone(); t.y = y; const k = Math.max(1, 1.4 / camera.aspect) * HOUSE.w / 26.8; return { target: t, cam: t.clone().add(new THREE.Vector3(-6 * k, 26 * k, 20 * k)) }; };
 const $ = id => document.getElementById(id);
 const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.727, 24), new THREE.MeshStandardMaterial({ color: 0xd8553a, transparent: true, opacity: 0.85 }));
 marker.visible = false; scene.add(marker);

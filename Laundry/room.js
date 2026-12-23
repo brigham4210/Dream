@@ -1,7 +1,7 @@
 /* The laundry and mudroom itself: plaster walls, a black-and-white checkerboard tile floor with a floor drain, a rubber mat
    in front of the machines, and a skylight in the ceiling (the room has no outside wall, so the daylight comes from above).
    buildLaundryRoom({ THREE, scene, renderer, house }) builds it around x = 0 (y up, +z towards you, metres).
-   Looking in from the kitchen door: the machines' wall (the garage behind it) is at the back, the door to the garage on the left,
+   Looking in from the kitchen door: the machines' wall (the office behind it) is at the back, the door to the garage on the left,
    the mudroom bench on the right, the kitchen door in the front wall. With house: true it leaves out what the house brings
    itself (the two doors and the painted sky over the skylight: the real sky is outside).
    Walls face inward only, so a wall between the camera and the room simply disappears. */

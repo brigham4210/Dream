@@ -6,7 +6,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { FLOORS, ROOMS, DOORS, WINDOWS, isBuilt, wallRuns } from './plan.js';
 
 const H = 8, T = 0.45, DOOR_TOP = 6.8, SILL = 3, GAP = 13;  // wall height, wall thickness, basement drop
-const CX = 44, CZ = 25;                                    // centre of the house in plan feet
+const mid = i => { const v = FLOORS[0].outline.map(p => p[i]); return (Math.min(...v) + Math.max(...v)) / 2; };
+const CX = mid(0), CZ = mid(1);                            // centre of the house in plan feet
 const P = (x, y) => [x - CX, y - CZ];
 
 const FLOOR_COLOURS = { built: '#e2cba6', empty: '#efece6', hall: '#e6dfd2', wet: '#e3e8ea', garage: '#d3d1cb', stairs: '#d6c3a3' };
@@ -26,7 +27,7 @@ export function createDollhouse(el, { onHover, onSelect, onEnter }) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 1, 1000);
-  camera.position.set(-30, 70, 76);
+  camera.position.set(-36, 84, 91);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = 1.32;

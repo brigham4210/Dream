@@ -20,9 +20,9 @@ const stairs = (x, y, w, n) => Array.from({ length: n + 1 }, (_, i) => L(x + 0.6
 const switchback = (x, y) => [...Array.from({ length: 8 }, (_, i) => L(x + 0.4, y + 4 + i * 0.79, x + 11.6, y + 4 + i * 0.79)), L(x + 6, y + 4, x + 6, y + 12)];
 
 export const FLOORS = [
-  { id: 'main', name: 'Main floor', outline: [[0, 0], [88, 0], [88, 50], [0, 50]], elevation: 0 },
+  { id: 'main', name: 'Main floor', outline: [[0, 0], [88, 0], [88, 24], [99, 24], [99, 50], [0, 50]], elevation: 0 },
   { id: 'basement', name: 'Basement', outline: [[0, 0], [88, 0], [88, 26.5], [56, 26.5], [56, 50], [0, 50]], elevation: -1,
-    slab: [56, 26.5, 32, 23.5] },
+    slab: [56, 26.5, 43, 23.5] },
 ];
 
 export const ROOMS = [
@@ -71,13 +71,13 @@ export const ROOMS = [
     fixtures: [R(52.2, 31, 2, 2.8, '#e2c79c', 3), R(52.5, 31.4, 1.5, 1.9, STEEL, 3.05), R(54.3, 31, 2.2, 2.6, PORCELAIN, 3), C(55.4, 32.3, 0.8, STEEL, 3.05),
       R(56.6, 31, 2.2, 2.6, PORCELAIN, 3), C(57.7, 32.3, 0.8, STEEL, 3.05), C(61.3, 32.6, 0.92, PORCELAIN, 5), R(52.2, 27.2, 1.3, 3.6, WOOD, 1.6),
       R(58.5, 26.5, 2, 3.5, '#cfdde2', 0.02, 0, { glass: true })] },
-  { id: 'office', floor: 'main', name: 'Office', rects: [[40, 38.5, 12, 11.5]],
-    note: 'A study at the front of the house, looking out on the street.' },
-  { id: 'garage', floor: 'main', name: 'Garage', rects: [[63, 24, 25, 10], [52, 34, 36, 16]], href: 'Garage/', art: 'garage',
-    title: 'Dream Garage', tags: ['three.js', 'WebGL', 'Vanilla JS'], label: [74, 42],
+  { id: 'office', floor: 'main', name: 'Office', rects: [[52, 34, 11, 16], [40, 38.5, 12, 11.5]], label: [54, 44],
+    note: 'A study at the front of the house, looking out on the street, with a deep end that runs back to the laundry.' },
+  { id: 'garage', floor: 'main', name: 'Garage', rects: [[63, 24, 36, 26]], href: 'Garage/', art: 'garage',
+    title: 'Dream Garage', tags: ['three.js', 'WebGL', 'Vanilla JS'], label: [81.1, 26.7],
     desc: 'Four cars backed into their bays: a 1977 Leyland Mini 1000, an Initial D–style 1986 Toyota AE86 Trueno with pop-up headlamps, a 1964 Aston Martin DB5 and a lowered 1966 Chevrolet C10 stepside. Every door, bonnet and boot opens.',
-    fixtures: [R(54.2, 37.4, 4.6, 10, '#9aa714', 4.4, 1.4), R(64.8, 30.1, 5.4, 13.8, '#f2f2ef', 4.3, 1.4),
-      R(73.2, 29.5, 4.8, 15, '#c4c8c4', 4.3, 1.4), R(80.2, 29.2, 6.4, 15.7, '#c09a66', 5.4, 1.1)] },
+    fixtures: [R(65.2, 32, 4.6, 10, '#9aa714', 4.4, 1.4), R(73.8, 30.1, 5.4, 13.8, '#f2f2ef', 4.3, 1.4),
+      R(83.1, 29.5, 4.8, 15, '#c4c8c4', 4.3, 1.4), R(91.3, 29.2, 6.4, 15.7, '#c09a66', 5.4, 1.1)] },
 
   // ── Basement ────────────────────────────────────────────────
   { id: 'music', floor: 'basement', name: 'Music Room', rects: [[0, 0, 25, 26.5]], href: 'Music/', art: 'music',
@@ -130,8 +130,8 @@ export const DOORS = {
     { x: 52, y: 1, len: 22, o: 'v', type: 'open' },
     { x: 54, y: 24, len: 3, o: 'h', into: 1 },
     { x: 63, y: 27, len: 3, o: 'v', into: 1 },
-    { x: 53, y: 50, len: 16, o: 'h', type: 'garage' },
-    { x: 71, y: 50, len: 16, o: 'h', type: 'garage' },
+    { x: 64, y: 50, len: 16, o: 'h', type: 'garage' },
+    { x: 82, y: 50, len: 16, o: 'h', type: 'garage' },
   ],
   basement: [
     { x: 8, y: 26.5, len: 3, o: 'h', into: -1 },
@@ -154,7 +154,7 @@ export const WINDOWS = {
     { x: 6, y: 0, len: 10, o: 'h' }, { x: 0, y: 4, len: 8, o: 'v' }, { x: 0, y: 23, len: 4, o: 'v' },
     { x: 38, y: 0, len: 8.2, o: 'h', sill: 1.05, head: 8.27, room: true }, { x: 56, y: 0, len: 8, o: 'h' },
     { x: 88, y: 16.6, len: 4.6, o: 'v', sill: 4.72, head: 7.74, room: true },
-    { x: 12, y: 50, len: 7, o: 'h' }, { x: 44, y: 50, len: 6, o: 'h' }, { x: 88, y: 37, len: 8, o: 'v' },
+    { x: 12, y: 50, len: 7, o: 'h' }, { x: 43, y: 50, len: 6, o: 'h' }, { x: 54.5, y: 50, len: 6, o: 'h' }, { x: 99, y: 37, len: 8, o: 'v' },
     { x: 34, y: 50, len: 4, o: 'h' },
   ],
   basement: [
@@ -205,6 +205,8 @@ export function wallRuns(floorId) {
       full = cut(full, a, b);
       windows.push([o, c, a, b]);
     }
+    // a wall that carries on past a corner of the house is outside on one stretch and inside on the other: split it there
+    for (const [x, y] of outline) if ((o === 'h' ? y : x) === c) full = split(full, o === 'h' ? x : y);
     for (const [a, b] of full) walls.push({ o, c, a, b, exterior: onOutline(o, c, a, b) });
   }
   return { walls, doors, windows };
@@ -226,3 +228,4 @@ function cut(spans, a, b) {
   }
   return out;
 }
+function split(spans, at) { return spans.flatMap(([a, b]) => at > a && at < b ? [[a, at], [at, b]] : [[a, b]]); }
